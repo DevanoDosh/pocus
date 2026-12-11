@@ -50,14 +50,14 @@ a{color:inherit}
 #loader{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center;transition:opacity .8s ease-out,visibility .8s}
 #loader.out{opacity:0;visibility:hidden}
 .ld{width:min(30vw,130px);overflow:visible;filter:drop-shadow(0 0 6px rgba(255,255,255,.8)) drop-shadow(0 0 24px rgba(255,255,255,.35));animation:ldOut 5s cubic-bezier(.5,0,.2,1) forwards}
-.ld .ln{stroke-dasharray:1;stroke-dashoffset:1;animation:ldDraw 1.8s .3s ease-in-out forwards}
+.ld .ln{stroke-dasharray:1 1;stroke-dashoffset:1;animation:ldDraw 1.8s .3s ease-in-out forwards}
 .ld .bl{transform-box:view-box;transform-origin:17px 17px;animation:ldBlink 5s ease-in-out forwards}
 .ld .pu{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:ldPop .7s 2s cubic-bezier(.3,1.6,.5,1) forwards}
-@keyframes ldDraw{to{stroke-dashoffset:0}}@keyframes ldPop{to{transform:scale(1)}}
+@keyframes ldDraw{to{stroke-dashoffset:0}}.ld .ln.done{stroke-dasharray:none;animation:none;stroke-dashoffset:0}@keyframes ldPop{to{transform:scale(1)}}
 @keyframes ldBlink{0%,58%{transform:scaleY(1)}61%{transform:scaleY(.06)}65%,72%{transform:scaleY(1)}75%{transform:scaleY(.06)}79%,100%{transform:scaleY(1)}}
 @keyframes ldOut{0%,88%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(2.4)}}
 </style>
-<div id="loader" aria-hidden="true"><svg class="ld" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2"><g class="bl"><path class="ln" pathLength="1" d="M3 17c4-7 9-10 14-10s10 3 14 10c-4 7-9 10-14 10S7 24 3 17z"/><circle class="pu" cx="17" cy="17" r="4.5" fill="#fff" stroke="none"/></g></svg></div>
+<div id="loader" aria-hidden="true"><svg class="ld" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><g class="bl"><path class="ln" pathLength="1" d="M17 7C22 7 27 10 31 17C27 24 22 27 17 27C12 27 7 24 3 17C7 10 12 7 17 7Z"/><circle class="pu" cx="17" cy="17" r="4.5" fill="#fff" stroke="none"/></g></svg></div>
 
 <style>
 header{position:fixed;top:0;left:0;right:0;z-index:30;transition:background .4s,backdrop-filter .4s,border-color .4s;border-bottom:1px solid transparent}
@@ -320,7 +320,8 @@ $('#lf').addEventListener('submit',e=>{e.preventDefault();const em=$('#em'),sb=e
  if(!pw.value)return bad(pw,'Isi kata sandi terlebih dahulu.');
  msg.textContent='';sb.classList.add('load');setTimeout(()=>{sb.classList.remove('load');say('Ini halaman prototipe, login belum terhubung ke server.')},reduce?0:900)});
 
-// loader then title
+// loader then title: once the eye outline is drawn, make it one solid line (no seam at the joint)
+const ln=document.querySelector('.ld .ln');if(ln)ln.addEventListener('animationend',()=>ln.classList.add('done'));
 const big=$('#big'),stage=$('#stage');
 const start=()=>{$('#loader').classList.add('out');stage.classList.add('ready');big.classList.remove('pre');$('#t1').style.opacity=1;$('#t2').style.opacity=1};
 setTimeout(start,reduce?0:4700);
