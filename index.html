@@ -78,11 +78,11 @@ header.sm{background:rgba(5,5,6,.7);backdrop-filter:blur(12px);border-color:var(
 </header>
 
 <style>
-#top{position:relative;height:300vh}
+#top{position:relative;height:200vh}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(70% 60% at 50% 50%,#121318,#050506 70%)}
 .stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:2;cursor:pointer}
 .big{position:absolute;left:50%;top:50%;z-index:1;transform:translate(-50%,-50%);font:900 clamp(48px,18vw,300px)/1 Orbitron,sans-serif;letter-spacing:.08em;white-space:nowrap;opacity:0;transition:opacity 1.2s ease-out,letter-spacing 1.6s cubic-bezier(.2,.7,.2,1)}
-.ready .big{opacity:1}
+.titled .big{opacity:1}
 .big.pre{letter-spacing:.5em}
 .hcopy{position:absolute;left:0;right:0;bottom:clamp(28px,7vh,70px);z-index:3;text-align:center;padding:0 20px;opacity:0;transform:translateY(20px);pointer-events:none}
 .hcopy p{margin:0 auto 18px;max-width:46ch;color:#c9cad0;font-size:clamp(15px,1.6vw,18px)}
@@ -323,14 +323,14 @@ $('#lf').addEventListener('submit',e=>{e.preventDefault();const em=$('#em'),sb=e
 // loader then title: once the eye outline is drawn, make it one solid line (no seam at the joint)
 const ln=document.querySelector('.ld .ln');if(ln)ln.addEventListener('animationend',()=>ln.classList.add('done'));
 const big=$('#big'),stage=$('#stage');
-const start=()=>{$('#loader').classList.add('out');stage.classList.add('ready');big.classList.remove('pre');$('#t1').style.opacity=1;$('#t2').style.opacity=1};
+const start=()=>{$('#loader').classList.add('out');stage.classList.add('ready');setTimeout(()=>{stage.classList.add('titled');big.classList.remove('pre')},reduce?0:1900);setTimeout(()=>{$('#t1').style.opacity=1;$('#t2').style.opacity=1},reduce?0:3200)};
 setTimeout(start,reduce?0:4700);
 
 // scroll progress through the hero
 const hd=$('#hd'),top=$('#top'),hcopy=$('#hcopy'),hint=$('#hint');let prog=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t*t*(3-2*t);
 const onScroll=()=>{hd.classList.toggle('sm',scrollY>40);const r=top.getBoundingClientRect();prog=clamp(-r.top/(r.height-innerHeight),0,1);
- const a=ease(clamp((prog-.55)/.35,0,1));hcopy.style.opacity=a;hcopy.style.transform=`translateY(${(1-a)*20}px)`;hcopy.style.pointerEvents=a>.5?'auto':'none';
+ const a=ease(clamp((prog-.35)/.4,0,1));hcopy.style.opacity=a;hcopy.style.transform=`translateY(${(1-a)*20}px)`;hcopy.style.pointerEvents=a>.5?'auto':'none';
  hint.style.opacity=prog>.05?0:1;big.style.transform=`translate(-50%,-50%) scale(${1+prog*.12})`;big.style.top=(50-ease(clamp(prog/.8,0,1))*10)+'%'};
 addEventListener('scroll',onScroll,{passive:true});onScroll();
 
@@ -347,7 +347,7 @@ if(!ok){$('#fb').style.display='grid'}else{
   gr.addColorStop(0,'rgba(255,250,235,1)');gr.addColorStop(.22,'rgba(255,205,120,.85)');gr.addColorStop(1,'rgba(255,150,30,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)}
  const dot=new T.CanvasTexture(dc);
  const GOLD=new T.Color(0xffb43a),PALE=new T.Color(0xfff0c8),RED=new T.Color(0xff4a32);
- const mats=[];const lm=(op,c=0xffb43a)=>{const m=new T.LineBasicMaterial({color:c,transparent:true,opacity:op,blending:ADD,depthWrite:false});m.userData.base=op;m.userData.c=c;mats.push(m);return m};
+ const mats=[];let grp='circ';const lm=(op,c=0xffb43a)=>{const m=new T.LineBasicMaterial({color:c,transparent:true,opacity:op,blending:ADD,depthWrite:false});m.userData.base=op;m.userData.c=c;m.userData.g=grp;mats.push(m);return m};
  const sph=(r,th,ph)=>new T.Vector3(r*Math.sin(th)*Math.cos(ph),r*Math.cos(th),r*Math.sin(th)*Math.sin(ph));
  // dark body behind the hologram so it reads in front of the title, like a solid object
  const oc=document.createElement('canvas');oc.width=oc.height=128;{const g=oc.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);
@@ -355,7 +355,7 @@ if(!ok){$('#fb').style.display='grid'}else{
  const occ=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(oc),transparent:true,depthWrite:false,depthTest:false}));occ.scale.set(4.1,4.1,1);occ.renderOrder=-1;scene.add(occ);
  const holo=new T.Group();scene.add(holo);
  const pts=(p,c,size,op,par)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));if(c)g.setAttribute('color',new T.Float32BufferAttribute(c,3));
-  const m=new T.PointsMaterial({size,map:dot,vertexColors:!!c,color:c?0xffffff:0xffffff,transparent:true,opacity:op,blending:ADD,depthWrite:false});m.userData.base=op;mats.push(m);const o=new T.Points(g,m);par.add(o);return o};
+  const m=new T.PointsMaterial({size,map:dot,vertexColors:!!c,color:c?0xffffff:0xffffff,transparent:true,opacity:op,blending:ADD,depthWrite:false});m.userData.base=op;m.userData.g=par===holo?'part':'dust';mats.push(m);const o=new T.Points(g,m);par.add(o);return o};
  const shell=(r,n,size,op)=>{const p=[],c=[];for(let i=0;i<n;i++){const v=sph(r*rnd(.96,1.04),Math.acos(rnd(-1,1)),rnd(0,6.283));p.push(v.x,v.y,v.z);
    const k=GOLD.clone().lerp(PALE,Math.random()**3).multiplyScalar(rnd(.35,1));c.push(k.r,k.g,k.b)}return pts(p,c,size,op,holo)};
  const s1=shell(1.55,2200,.07,.9),s2=shell(1.2,1100,.05,.6);
@@ -365,50 +365,79 @@ if(!ok){$('#fb').style.display='grid'}else{
  const f1=frags(1.55,520,.55),f2=frags(1.38,300,.32),f3=frags(1.2,200,.28);
  {const p=[];for(let i=0;i<160;i++){const d=sph(1,Math.acos(rnd(-1,1)),rnd(0,6.283)),r0=rnd(1.45,1.6),r1=r0+rnd(.08,.45);p.push(d.x*r0,d.y*r0,d.z*r0,d.x*r1,d.y*r1,d.z*r1)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));holo.add(new T.LineSegments(g,lm(.4)))}
+ const ringRig=new T.Group();holo.add(ringRig);grp='ring';
  const arc=(r,a0,a1,op,c)=>{const q=[];for(let i=0;i<=96;i++){const a=a0+(a1-a0)*i/96;q.push(new T.Vector3(Math.cos(a)*r,Math.sin(a)*r,0))}return new T.Line(new T.BufferGeometry().setFromPoints(q),lm(op,c))};
  const rings=[[1.68,0,4.2,.75,.3,.2,.25],[1.78,1,2.8,.5,1.2,.4,-.18],[1.1,0,5.2,.45,.5,1.1,.35],[.98,2,5.6,.55,-.3,.6,-.4],[1.35,.4,3.5,.95,.95,-.5,.15],[1.5,3.6,5.9,.6,-.8,.2,.22]].map(d=>{
-  const g=new T.Group();g.add(arc(d[0],d[1],d[2],d[3],0xffc35a));g.rotation.set(d[4],d[5],0);g.userData.s=d[6];holo.add(g);return g});
+  const g=new T.Group();g.add(arc(d[0],d[1],d[2],d[3],0xffc35a));g.rotation.set(d[4],d[5],0);g.userData.s=d[6];ringRig.add(g);return g});
  // dust far away, like stars in the reference
  {const p=[];for(let i=0;i<500;i++){const v=sph(rnd(5,14),Math.acos(rnd(-1,1)),rnd(0,6.283));p.push(v.x,v.y,v.z-4)}const d=pts(p,null,.06,.5,scene);d.material.color.set(0xd8dce6);var dust=d}
  const core=new T.Group();scene.add(core);
  const glow=new T.Sprite(new T.SpriteMaterial({map:dot,color:0xffa52a,transparent:true,opacity:.55,blending:ADD,depthWrite:false}));glow.scale.set(2.6,2.6,1);core.add(glow);
- const iris=new T.Group();core.add(iris);
+ const iris=new T.Group();core.add(iris);grp='iris';
  {const p=[];for(let i=0;i<220;i++){const a=i/220*6.283+rnd(-.01,.01),r0=rnd(.16,.22),r1=rnd(.36,.52);p.push(Math.cos(a)*r0,Math.sin(a)*r0,0,Math.cos(a)*r1,Math.sin(a)*r1,0)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));iris.add(new T.LineSegments(g,lm(.5,0xffc860)))}
  [[.55,.9],[.5,.35],[.2,.8],[.28,.3]].forEach(([r,o])=>iris.add(arc(r,0,6.29,o,0xffd27a)));
  for(let i=0;i<3;i++){const a=arc(.64+i*.06,i,i+rnd(1.5,3),.6,0xffc35a);a.userData.spin=(i%2?-1:1)*rnd(.4,.9);iris.add(a)}
  const pupil=new T.Sprite(new T.SpriteMaterial({map:dot,color:0xfff2d0,transparent:true,opacity:.95,blending:ADD,depthWrite:false}));pupil.scale.set(.42,.42,1);iris.add(pupil);
- const lids=new T.Group();core.add(lids);
+ const lids=new T.Group();core.add(lids);grp='lid';
  {const lid=s=>{const q=[];for(let i=0;i<=80;i++){const t=i/80*2-1;q.push(new T.Vector3(t*1.05,s*.5*(1-t*t)**1.1,0))}return new T.Line(new T.BufferGeometry().setFromPoints(q),lm(.85,0xffc35a))};lids.add(lid(1),lid(-1))}
 
  let fit=1;
- const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();fit=Math.max(1,1.1/cam.aspect)};
+ const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();fit=cam.aspect<1?1.75/cam.aspect:Math.max(1,1.1/cam.aspect)};
  new ResizeObserver(size).observe(stage);size();
 
- let pulse=0,tx=0,ty=0,cx=0,cy=0,last=performance.now(),idle=0,blink=0,nextBlink=3,away=false,warm=0,tick=0,cz=1.6,intro=0;
+ let pulse=0,tx=0,ty=0,cx=0,cy=0,last=performance.now(),idle=0,blink=0,nextBlink=7,away=false,warm=0,tick=0,cz=1.6,t0=null,moved=false,blinked=false,pulsed=false;
  renderer.domElement.addEventListener('click',()=>{blink=1;nextBlink=3;pulse=1});
- addEventListener('pointermove',e=>{const dx=e.clientX/innerWidth-.5,dy=e.clientY/innerHeight-.5;tx=dx*1.4;ty=dy*1.2;idle=0;away=Math.abs(dx)>.44||Math.abs(dy)>.44});
+ addEventListener('pointermove',e=>{const dx=e.clientX/innerWidth-.5,dy=e.clientY/innerHeight-.5;tx=dx*1.4;ty=dy*1.2;idle=0;moved=true;away=Math.abs(dx)>.44||Math.abs(dy)>.44});
  let visible=true;new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(stage);
+ const E=(x,a,b)=>clamp((x-a)/(b-a),0,1),out3=x=>1-Math.pow(1-x,3),inOut=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,
+       back=x=>{const c=1.9;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
  function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;idle+=dt;const t=now/1000;
-  if(stage.classList.contains('ready'))intro=Math.min(1,intro+dt*.7);
-  if(idle>2.5){if(Math.random()<dt*.9){tx=rnd(-.5,.5);ty=rnd(-.3,.3)}away=Math.abs(tx)>.42}
+  if(t0===null&&stage.classList.contains('ready'))t0=t;
+  const it=reduce?99:(t0===null?0:t-t0);                       // seconds since the intro began
+  // scripted glances during the intro, unless the visitor is already moving the mouse
+  if(!moved&&it>3&&it<4.6){tx=it<3.75?.38:-.38;ty=0;away=false}
+  else if(!moved&&it>=4.6&&it<5.2){tx=0}
+  else if(idle>2.5&&it>6){if(Math.random()<dt*.9){tx=rnd(-.5,.5);ty=rnd(-.3,.3)}away=Math.abs(tx)>.42}
   const k=reduce?1:1-Math.pow(.001,dt);cx+=(tx-cx)*k;cy+=(ty-cy)*k;
-  // camera: starts deep in the eye, pulls back as you scroll
-  const p=reduce?1:ease(prog),zt=(2.5+p*4.2)*fit-(1-ease(intro))*1.4;cz+=(zt-cz)*(reduce?1:.12);
-  cam.position.set(0,-p*.55,cz);cam.lookAt(0,-p*.55,0);
-  holo.rotation.y=(reduce?0:t*.12)+cx*.5;holo.rotation.x=cy*.35;
+  // camera: dives out of the pupil and orbits into place, then follows the scroll
+  const p=reduce?1:ease(prog),ci=inOut(E(it,0,4.2)),zt=(6.1+p*1.1)*fit;
+  const zTarget=1.25*fit+(zt-1.25*fit)*ci;cz+=(zTarget-cz)*(reduce?1:.2);
+  const orb=(1-inOut(E(it,0,3.8)))*-.75,tilt=(1-inOut(E(it,0,3.8)))*.28,
+        shake=reduce?0:.012*(Math.sin(t*2.3)+Math.sin(t*3.7+1.3)*.6);
+  cam.position.set(Math.sin(orb)*cz+shake,-p*.55+Math.sin(tilt)*cz+shake*.7,Math.cos(orb)*Math.cos(tilt)*cz);
+  cam.lookAt(0,-p*.55,0);
+  // shell assembles with a fast spin, rings fly in from tilted angles
+  const sAsm=.25+.75*back(E(it,.5,1.9)),spin=(1-out3(E(it,0,3)))*-3.5;
+  holo.rotation.y=(reduce?0:t*.12)+cx*.5+spin;holo.rotation.x=cy*.35;
+  const rIn=1-out3(E(it,1.1,3.2));ringRig.scale.setScalar(Math.max(.001,back(E(it,1.1,2.4))));ringRig.rotation.set(-1.4*rIn,1.05*rIn,-2.4*rIn);
   s2.rotation.y=f2.rotation.y=reduce?0:-t*.2;f3.rotation.x=reduce?0:t*.15;dust.rotation.y=t*.01;
   if(!reduce)rings.forEach(g=>g.rotation.z+=g.userData.s*dt);
   iris.position.set(cx*.42,-cy*.3,.3);lids.position.set(cx*.12,-cy*.08,.25);
   iris.children.forEach(c=>{if(c.userData.spin&&!reduce)c.rotation.z+=c.userData.spin*dt});
-  nextBlink-=dt;if(nextBlink<0&&!reduce){blink=1;nextBlink=2.5+Math.random()*3.5}
-  let o=1;if(blink>0){blink-=dt*6;o=1-.95*Math.sin(Math.max(0,blink)*Math.PI)}lids.scale.y=o;iris.scale.y=o;
+  // one blink and one bright pulse to close the intro, then occasional blinks
+  if(!blinked&&it>4.8){blinked=true;blink=1;nextBlink=4}
+  if(!pulsed&&it>5.35){pulsed=true;pulse=1}
+  nextBlink-=dt;if(it>6&&nextBlink<0&&!reduce){blink=1;nextBlink=2.5+Math.random()*3.5}
+  let o=1;if(blink>0){blink-=dt*6;o=1-.95*Math.sin(Math.max(0,blink)*Math.PI)}
+  const irisIn=Math.max(.001,back(E(it,.25,.95))),lidIn=Math.max(.001,back(E(it,.6,1.15)));
+  iris.scale.set(irisIn,irisIn*o,irisIn);lids.scale.set(1,lidIn*o,1);
   warm+=((away?1:0)-warm)*.06;
-  mats.forEach(m=>{m.opacity=m.userData.base*(reduce?1:.82+.18*Math.sin(t*(3+m.id%5)+m.id))*(.25+.75*intro);if(m.userData.c)m.color.set(m.userData.c).lerp(RED,warm*.7)});
-  glow.material.color.set(0xffa52a).lerp(RED,warm*.6);pulse=Math.max(0,pulse-dt*1.6);glow.material.opacity=(.18+.37*p+pulse*.6)*intro;holo.scale.setScalar(1+Math.sin(pulse*Math.PI)*.06);pupil.scale.setScalar(.42*(1-warm*.35)*(reduce?1:1+Math.sin(t*1.6)*.06));
-  if(!reduce&&Math.random()<dt*.6)f1.visible=!f1.visible;else if(!f1.visible&&Math.random()<dt*8)f1.visible=true;
-  if((tick+=dt)>.25){tick=0;setState(away)}
+  const fade={part:E(it,.9,2),circ:E(it,.6,1.8),ring:E(it,1.1,2.2),iris:E(it,.25,.8),lid:E(it,.6,1.1),dust:E(it,1.5,3)};
+  const flick=it<2.4&&!reduce?.55+.45*Math.sin(t*41)*Math.sin(t*23):1;
+  mats.forEach(m=>{const g=m.userData.g;m.opacity=m.userData.base*(reduce?1:.82+.18*Math.sin(t*(3+m.id%5)+m.id))*(fade[g]??1)*(g==='circ'?flick:1);
+   if(m.userData.c)m.color.set(m.userData.c).lerp(RED,warm*.7)});
+  // pupil ignition: a bright flash that settles
+  const ign=reduce?0:(it<.25?it/.25:Math.max(0,1-(it-.25)/.7));
+  pulse=Math.max(0,pulse-dt*1.4);
+  glow.material.color.set(0xffa52a).lerp(RED,warm*.6);
+  glow.material.opacity=Math.min(1,(.18+.37*p)*E(it,.1,1.2)+pulse*.7+ign*.9);glow.scale.setScalar(2.6*(1+ign*.8+pulse*.4));
+  holo.scale.setScalar(sAsm*(1+Math.sin(pulse*Math.PI)*.06));
+  pupil.material.opacity=Math.min(1,.95*E(it,0,.15)+ign);
+  pupil.scale.setScalar(.42*(1-warm*.35)*(reduce?1:1+Math.sin(t*1.6)*.06)*(1+ign*2.2+pulse*.9));
+  if(it>2.4&&!reduce&&Math.random()<dt*.6)f1.visible=!f1.visible;else if(!f1.visible&&Math.random()<dt*8)f1.visible=true;
+  if((tick+=dt)>.25){tick=0;if(it>3)setState(away)}
   renderer.render(scene,cam)}
  window.__frame=frame;
  (function loop(n){requestAnimationFrame(loop);if(visible)frame(n)})(performance.now());
