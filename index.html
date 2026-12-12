@@ -60,8 +60,8 @@ a{color:inherit}
 <div id="loader" aria-hidden="true"><svg class="ld" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><g class="bl"><path class="ln" pathLength="1" d="M17 7C22 7 27 10 31 17C27 24 22 27 17 27C12 27 7 24 3 17C7 10 12 7 17 7Z"/><circle class="pu" cx="17" cy="17" r="4.5" fill="#fff" stroke="none"/></g></svg></div>
 
 <style>
-header{position:fixed;top:0;left:0;right:0;z-index:30;transition:background .4s,backdrop-filter .4s,border-color .4s;border-bottom:1px solid transparent}
-header.sm{background:rgba(5,5,6,.7);backdrop-filter:blur(12px);border-color:var(--line)}
+header{position:fixed;top:0;left:0;right:0;z-index:30;transition:background .4s,border-color .4s;border-bottom:1px solid transparent}
+header.sm{background:rgba(5,5,6,.92);border-color:var(--line)}
 .nav{display:flex;align-items:center;gap:24px;min-height:72px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 17px Orbitron,sans-serif;letter-spacing:.04em}
 .logo svg{filter:drop-shadow(0 0 6px rgba(255,255,255,.6));transition:transform .3s}.logo svg path,.logo svg circle{transform-box:view-box;transform-origin:17px 17px}.logo:hover svg path,.logo:hover svg circle,.logo.bk svg path,.logo.bk svg circle{animation:lblink .45s ease-in-out}.logo:active svg{transform:scale(.88)}@keyframes lblink{50%{transform:scaleY(.08)}}
@@ -90,7 +90,7 @@ header.sm{background:rgba(5,5,6,.7);backdrop-filter:blur(12px);border-color:var(
 .hint{position:absolute;left:50%;bottom:24px;z-index:3;transform:translateX(-50%);font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .4s}
 .hint i{width:22px;height:34px;border:1.5px solid #5a5c63;border-radius:12px;position:relative}.hint i::after{content:"";position:absolute;left:50%;top:7px;width:3px;height:7px;margin-left:-1.5px;border-radius:2px;background:#fff;animation:wheel 1.6s ease-in-out infinite}
 @keyframes wheel{60%{transform:translateY(9px);opacity:0}100%{opacity:0}}
-.tag{cursor:default;position:absolute;z-index:3;font-size:12px;color:#d6d7db;border:1px solid rgba(255,255,255,.14);background:rgba(10,10,12,.55);backdrop-filter:blur(6px);border-radius:999px;padding:7px 12px;display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .6s}
+.tag{cursor:default;position:absolute;z-index:3;font-size:12px;color:#d6d7db;border:1px solid rgba(255,255,255,.14);background:rgba(10,10,12,.82);border-radius:999px;padding:7px 12px;display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .6s}
 .tag i{width:7px;height:7px;border-radius:50%;background:#46d483;box-shadow:0 0 10px #46d483}
 .tag.warn i{background:var(--red);box-shadow:0 0 10px var(--red)}
 .t1{left:max(4vw,16px);top:96px}.t2{right:max(4vw,16px);top:96px;font-variant-numeric:tabular-nums}
@@ -331,8 +331,8 @@ const hd=$('#hd'),top=$('#top'),hcopy=$('#hcopy'),hint=$('#hint');let prog=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t*t*(3-2*t);
 const onScroll=()=>{hd.classList.toggle('sm',scrollY>40);const r=top.getBoundingClientRect();prog=clamp(-r.top/(r.height-innerHeight),0,1);
  const a=ease(clamp((prog-.35)/.4,0,1));hcopy.style.opacity=a;hcopy.style.transform=`translateY(${(1-a)*20}px)`;hcopy.style.pointerEvents=a>.5?'auto':'none';
- hint.style.opacity=prog>.05?0:1;big.style.transform=`translate(-50%,-50%) scale(${1+prog*.12})`;big.style.top=(50-ease(clamp(prog/.8,0,1))*10)+'%'};
-addEventListener('scroll',onScroll,{passive:true});onScroll();
+ hint.style.opacity=prog>.05?0:1;big.style.transform=`translate(-50%,calc(-50% - ${ease(clamp(prog/.8,0,1))*10}vh)) scale(${1+prog*.12})`};
+let sTick=false;addEventListener('scroll',()=>{if(!sTick){sTick=true;requestAnimationFrame(()=>{sTick=false;onScroll()})}},{passive:true});onScroll();
 
 const st=$('#st'),fv=$('#fv'),t1=$('#t1');let focus=85;
 function setState(away){t1.classList.toggle('warn',away);st.textContent=away?'Distraksi terdeteksi':'Pandangan: layar';focus=clamp(focus+(away?-1:.5),55,96);fv.textContent=Math.round(focus)+'%'}
@@ -340,7 +340,8 @@ function setState(away){t1.classList.toggle('warn',away);st.textContent=away?'Di
 let ok=false;try{ok=!!window.THREE&&!!document.createElement('canvas').getContext('webgl')}catch(e){}
 if(!ok){$('#fb').style.display='grid'}else{
  const T=THREE;
- const renderer=new T.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.insertBefore(renderer.domElement,big.nextSibling);
+ const small=Math.min(innerWidth,innerHeight)<700,Q=small?.6:1;let dpr=Math.min(devicePixelRatio,small?1.5:2);
+ const renderer=new T.WebGLRenderer({antialias:!small,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(dpr);stage.insertBefore(renderer.domElement,big.nextSibling);
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.05,80);
  const rnd=(a,b)=>a+Math.random()*(b-a),ADD=T.AdditiveBlending;
  const dc=document.createElement('canvas');dc.width=dc.height=64;{const g=dc.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
@@ -358,11 +359,11 @@ if(!ok){$('#fb').style.display='grid'}else{
   const m=new T.PointsMaterial({size,map:dot,vertexColors:!!c,color:c?0xffffff:0xffffff,transparent:true,opacity:op,blending:ADD,depthWrite:false});m.userData.base=op;m.userData.g=par===holo?'part':'dust';mats.push(m);const o=new T.Points(g,m);par.add(o);return o};
  const shell=(r,n,size,op)=>{const p=[],c=[];for(let i=0;i<n;i++){const v=sph(r*rnd(.96,1.04),Math.acos(rnd(-1,1)),rnd(0,6.283));p.push(v.x,v.y,v.z);
    const k=GOLD.clone().lerp(PALE,Math.random()**3).multiplyScalar(rnd(.35,1));c.push(k.r,k.g,k.b)}return pts(p,c,size,op,holo)};
- const s1=shell(1.55,2200,.07,.9),s2=shell(1.2,1100,.05,.6);
+ const s1=shell(1.55,2200*Q|0,.07,.9),s2=shell(1.2,1100*Q|0,.05,.6);
  const frags=(r,n,op)=>{const p=[];for(let i=0;i<n;i++){let th=Math.acos(rnd(-.96,.96)),ph=rnd(0,6.283),a=sph(r,th,ph);const s=2+(Math.random()*7|0);
    for(let k=0;k<s;k++){Math.random()<.6?ph+=rnd(.02,.1)*(Math.random()<.5?-1:1):th+=rnd(.02,.08)*(Math.random()<.5?-1:1);const b=sph(r,th,ph);p.push(a.x,a.y,a.z,b.x,b.y,b.z);a=b}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));const o=new T.LineSegments(g,lm(op));holo.add(o);return o};
- const f1=frags(1.55,520,.55),f2=frags(1.38,300,.32),f3=frags(1.2,200,.28);
+ const f1=frags(1.55,520*Q|0,.55),f2=frags(1.38,300*Q|0,.32),f3=frags(1.2,200*Q|0,.28);
  {const p=[];for(let i=0;i<160;i++){const d=sph(1,Math.acos(rnd(-1,1)),rnd(0,6.283)),r0=rnd(1.45,1.6),r1=r0+rnd(.08,.45);p.push(d.x*r0,d.y*r0,d.z*r0,d.x*r1,d.y*r1,d.z*r1)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));holo.add(new T.LineSegments(g,lm(.4)))}
  const ringRig=new T.Group();holo.add(ringRig);grp='ring';
@@ -370,7 +371,7 @@ if(!ok){$('#fb').style.display='grid'}else{
  const rings=[[1.68,0,4.2,.75,.3,.2,.25],[1.78,1,2.8,.5,1.2,.4,-.18],[1.1,0,5.2,.45,.5,1.1,.35],[.98,2,5.6,.55,-.3,.6,-.4],[1.35,.4,3.5,.95,.95,-.5,.15],[1.5,3.6,5.9,.6,-.8,.2,.22]].map(d=>{
   const g=new T.Group();g.add(arc(d[0],d[1],d[2],d[3],0xffc35a));g.rotation.set(d[4],d[5],0);g.userData.s=d[6];ringRig.add(g);return g});
  // dust far away, like stars in the reference
- {const p=[];for(let i=0;i<500;i++){const v=sph(rnd(5,14),Math.acos(rnd(-1,1)),rnd(0,6.283));p.push(v.x,v.y,v.z-4)}const d=pts(p,null,.06,.5,scene);d.material.color.set(0xd8dce6);var dust=d}
+ {const p=[];for(let i=0;i<500*Q;i++){const v=sph(rnd(5,14),Math.acos(rnd(-1,1)),rnd(0,6.283));p.push(v.x,v.y,v.z-4)}const d=pts(p,null,.06,.5,scene);d.material.color.set(0xd8dce6);var dust=d}
  const core=new T.Group();scene.add(core);
  const glow=new T.Sprite(new T.SpriteMaterial({map:dot,color:0xffa52a,transparent:true,opacity:.55,blending:ADD,depthWrite:false}));glow.scale.set(2.6,2.6,1);core.add(glow);
  const iris=new T.Group();core.add(iris);grp='iris';
@@ -384,9 +385,10 @@ if(!ok){$('#fb').style.display='grid'}else{
 
  let fit=1;
  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();fit=cam.aspect<1?1.75/cam.aspect:Math.max(1,1.1/cam.aspect)};
- new ResizeObserver(size).observe(stage);size();
+ let lastW=0,lastH=0;new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;
+  if(w!==lastW||Math.abs(h-lastH)>140){lastW=w;lastH=h;size()}}).observe(stage);lastW=stage.clientWidth;lastH=stage.clientHeight;size();
 
- let pulse=0,tx=0,ty=0,cx=0,cy=0,last=performance.now(),idle=0,blink=0,nextBlink=7,away=false,warm=0,tick=0,cz=1.6,t0=null,moved=false,blinked=false,pulsed=false;
+ let slow=0,lastDrop=0,pulse=0,tx=0,ty=0,cx=0,cy=0,last=performance.now(),idle=0,blink=0,nextBlink=7,away=false,warm=0,tick=0,cz=1.6,t0=null,moved=false,blinked=false,pulsed=false;
  renderer.domElement.addEventListener('click',()=>{blink=1;nextBlink=3;pulse=1});
  addEventListener('pointermove',e=>{const dx=e.clientX/innerWidth-.5,dy=e.clientY/innerHeight-.5;tx=dx*1.4;ty=dy*1.2;idle=0;moved=true;away=Math.abs(dx)>.44||Math.abs(dy)>.44});
  let visible=true;new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(stage);
@@ -403,7 +405,7 @@ if(!ok){$('#fb').style.display='grid'}else{
   const k=reduce?1:1-Math.pow(.001,dt);cx+=(tx-cx)*k;cy+=(ty-cy)*k;
   // camera: dives out of the pupil and orbits into place, then follows the scroll
   const p=reduce?1:ease(prog),ci=inOut(E(it,0,4.2)),zt=(6.1+p*1.1)*fit;
-  const zTarget=1.25*fit+(zt-1.25*fit)*ci;cz+=(zTarget-cz)*(reduce?1:.2);
+  const zTarget=1.25*fit+(zt-1.25*fit)*ci;cz+=(zTarget-cz)*(reduce?1:1-Math.pow(.0000015,dt));
   const orb=(1-inOut(E(it,0,3.8)))*-.75,tilt=(1-inOut(E(it,0,3.8)))*.28,
         shake=reduce?0:.012*(Math.sin(t*2.3)+Math.sin(t*3.7+1.3)*.6);
   cam.position.set(Math.sin(orb)*cz+shake,-p*.55+Math.sin(tilt)*cz+shake*.7,Math.cos(orb)*Math.cos(tilt)*cz);
@@ -425,7 +427,7 @@ if(!ok){$('#fb').style.display='grid'}else{
   iris.scale.set(irisIn,irisIn*o,irisIn);lids.scale.set(1,lidIn*o,1);
   warm+=((away?1:0)-warm)*.06;
   const fade={part:E(it,.9,2),circ:E(it,.6,1.8),ring:E(it,1.1,2.2),iris:E(it,.25,.8),lid:E(it,.6,1.1),dust:E(it,1.5,3)};
-  const flick=it<2.4&&!reduce?.55+.45*Math.sin(t*41)*Math.sin(t*23):1;
+  const flick=reduce?1:it<2.4?.55+.45*Math.sin(t*41)*Math.sin(t*23):.85+.15*Math.sin(t*2.1);
   mats.forEach(m=>{const g=m.userData.g;m.opacity=m.userData.base*(reduce?1:.82+.18*Math.sin(t*(3+m.id%5)+m.id))*(fade[g]??1)*(g==='circ'?flick:1);
    if(m.userData.c)m.color.set(m.userData.c).lerp(RED,warm*.7)});
   // pupil ignition: a bright flash that settles
@@ -436,11 +438,12 @@ if(!ok){$('#fb').style.display='grid'}else{
   holo.scale.setScalar(sAsm*(1+Math.sin(pulse*Math.PI)*.06));
   pupil.material.opacity=Math.min(1,.95*E(it,0,.15)+ign);
   pupil.scale.setScalar(.42*(1-warm*.35)*(reduce?1:1+Math.sin(t*1.6)*.06)*(1+ign*2.2+pulse*.9));
-  if(it>2.4&&!reduce&&Math.random()<dt*.6)f1.visible=!f1.visible;else if(!f1.visible&&Math.random()<dt*8)f1.visible=true;
   if((tick+=dt)>.25){tick=0;if(it>3)setState(away)}
+  slow=slow*.95+(dt>.024?1:0)*.05;
+  if(slow>.6&&dpr>1&&now-lastDrop>3000){dpr=Math.max(1,dpr-.25);renderer.setPixelRatio(dpr);size();lastDrop=now;slow=0}
   renderer.render(scene,cam)}
  window.__frame=frame;
- (function loop(n){requestAnimationFrame(loop);if(visible)frame(n)})(performance.now());
+ (function loop(n){requestAnimationFrame(loop);if(visible&&!dlg.open)frame(n);else last=n})(performance.now());
 }
 }
 </script>
