@@ -28,10 +28,19 @@ a{color:inherit}
 .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 /* every clickable thing: press, ripple, arrow nudge, sweep */
 .btn{position:relative;overflow:hidden;isolation:isolate}.btn:active{transform:scale(.95)!important;transition-duration:.1s}
-.btn:not(.w)::before{content:"";position:absolute;inset:0;z-index:-1;background:#fff;transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
-.btn:not(.w):hover{color:#08080a;border-color:#fff}.btn:not(.w):hover::before{transform:scaleX(1)}
+.btn.lg:hover{background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.06) 42%,rgba(255,255,255,.12))}
 .btn .ar{display:inline-block;transition:transform .3s ease-out}.btn:hover .ar{transform:translateX(4px)}
 .btn.w:hover{animation:halo 1.6s ease-in-out infinite}@keyframes halo{50%{box-shadow:0 0 42px rgba(255,255,255,.75)}}
+/* liquid glass: tinted sheet + specular sheen that follows the pointer + bright rim */
+.lg{position:relative;isolation:isolate;background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.035) 42%,rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.14)!important;
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.42),inset 0 -1px 1px rgba(255,255,255,.08),inset 0 0 24px rgba(255,255,255,.04),0 12px 32px -10px rgba(0,0,0,.7)}
+.lg.blur,.glassy .lg.navpill{-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%)}
+.lg>.sh{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;overflow:hidden}
+.lg>.sh::before{content:"";position:absolute;inset:0;background:radial-gradient(260px circle at var(--mx,25%) var(--my,0%),rgba(255,255,255,.2),transparent 62%);transition:opacity .4s;opacity:.75}
+.lg>.sh::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 68%,rgba(255,205,130,.45));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.lg:hover>.sh::before{opacity:1}
+.lg.press{animation:jelly .5s cubic-bezier(.3,1.5,.5,1)}@keyframes jelly{30%{transform:scale(1.04,.95)}60%{transform:scale(.98,1.02)}100%{transform:none}}
 .rp{position:absolute;border-radius:50%;pointer-events:none;transform:scale(0);opacity:.35;background:currentColor;animation:rp .65s ease-out forwards;z-index:0}
 .btn.w .rp{background:#ffb43a;opacity:.5}@keyframes rp{to{transform:scale(1);opacity:0}}
 .btn.load{pointer-events:none;color:transparent!important}.btn.load::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;border:2px solid #08080a;border-right-color:transparent;animation:spin .7s linear infinite}
@@ -60,9 +69,10 @@ a{color:inherit}
 <div id="loader" aria-hidden="true"><svg class="ld" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><g class="bl"><path class="ln" pathLength="1" d="M17 7C22 7 27 10 31 17C27 24 22 27 17 27C12 27 7 24 3 17C7 10 12 7 17 7Z"/><circle class="pu" cx="17" cy="17" r="4.5" fill="#fff" stroke="none"/></g></svg></div>
 
 <style>
-header{position:fixed;top:0;left:0;right:0;z-index:30;transition:background .4s,border-color .4s;border-bottom:1px solid transparent}
-header.sm{background:rgba(5,5,6,.92);border-color:var(--line)}
-.nav{display:flex;align-items:center;gap:24px;min-height:72px}
+header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px max(3vw,10px) 0;pointer-events:none}
+header .navpill{pointer-events:auto;border-radius:999px;background:linear-gradient(145deg,rgba(28,29,34,.72),rgba(12,12,15,.55) 45%,rgba(28,29,34,.66));transition:background .4s}
+header.glassy .navpill{background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 42%,rgba(255,255,255,.07))}
+.nav{display:flex;align-items:center;gap:24px;min-height:60px;max-width:1120px;padding:0 8px 0 22px!important}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 17px Orbitron,sans-serif;letter-spacing:.04em}
 .logo svg{filter:drop-shadow(0 0 6px rgba(255,255,255,.6));transition:transform .3s}.logo svg path,.logo svg circle{transform-box:view-box;transform-origin:17px 17px}.logo:hover svg path,.logo:hover svg circle,.logo.bk svg path,.logo.bk svg circle{animation:lblink .45s ease-in-out}.logo:active svg{transform:scale(.88)}@keyframes lblink{50%{transform:scaleY(.08)}}
 .logo span{transition:letter-spacing .4s ease-out}.logo:hover span{letter-spacing:.1em}
@@ -70,7 +80,7 @@ header.sm{background:rgba(5,5,6,.92);border-color:var(--line)}
 @media(max-width:860px){.links{display:none}.nav .btn{margin-left:auto}}
 </style>
 <header id="hd">
- <div class="wrap nav">
+ <div class="wrap nav lg navpill"><span class="sh"></span>
   <a class="logo" href="#top"><svg width="26" height="26" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M3 17c4-7 9-10 14-10s10 3 14 10c-4 7-9 10-14 10S7 24 3 17z"/><circle cx="17" cy="17" r="4.5" fill="#fff"/></svg><span>POCUS</span></a>
   <nav class="links" aria-label="Navigasi utama"><a href="#top">Beranda</a><a href="#fitur">Fitur</a><a href="#teknologi">Teknologi</a><a href="#privasi">Privasi</a><a href="#harga">Harga</a></nav>
   <button class="btn w" type="button" data-open>Masuk <span class="ar" aria-hidden="true">→</span></button>
@@ -90,10 +100,10 @@ header.sm{background:rgba(5,5,6,.92);border-color:var(--line)}
 .hint{position:absolute;left:50%;bottom:24px;z-index:3;transform:translateX(-50%);font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .4s}
 .hint i{width:22px;height:34px;border:1.5px solid #5a5c63;border-radius:12px;position:relative}.hint i::after{content:"";position:absolute;left:50%;top:7px;width:3px;height:7px;margin-left:-1.5px;border-radius:2px;background:#fff;animation:wheel 1.6s ease-in-out infinite}
 @keyframes wheel{60%{transform:translateY(9px);opacity:0}100%{opacity:0}}
-.tag{cursor:default;position:absolute;z-index:3;font-size:12px;color:#d6d7db;border:1px solid rgba(255,255,255,.14);background:rgba(10,10,12,.82);border-radius:999px;padding:7px 12px;display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .6s}
+.tag{cursor:default;position:absolute;z-index:3;font-size:12px;color:#d6d7db;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 12px;display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .6s}
 .tag i{width:7px;height:7px;border-radius:50%;background:#46d483;box-shadow:0 0 10px #46d483}
 .tag.warn i{background:var(--red);box-shadow:0 0 10px var(--red)}
-.t1{left:max(4vw,16px);top:96px}.t2{right:max(4vw,16px);top:96px;font-variant-numeric:tabular-nums}
+.t1{left:max(4vw,16px);top:92px}.t2{right:max(4vw,16px);top:92px;font-variant-numeric:tabular-nums}
 .fb{position:absolute;inset:0;display:none;place-items:center;z-index:2}
 @media(max-width:600px){.t2{display:none}}
 </style>
@@ -102,27 +112,27 @@ header.sm{background:rgba(5,5,6,.92);border-color:var(--line)}
  <div class="stage" id="stage">
   <h1 class="big glow pre" id="big">POCUS</h1>
   <div class="fb" id="fb"><svg viewBox="0 0 200 200" width="min(70vw,420px)" aria-label="Mata hologram" fill="none" stroke="#ffb43a"><circle cx="100" cy="100" r="88" stroke-dasharray="2 5" opacity=".6"/><circle cx="100" cy="100" r="70" opacity=".35"/><path d="M40 100q60-50 120 0q-60 50-120 0z" stroke-width="2"/><circle cx="100" cy="100" r="24" stroke-width="2"/><circle cx="100" cy="100" r="9" fill="#fff0c8"/></svg></div>
-  <div class="tag t1" id="t1"><i></i><span id="st">Pandangan: layar</span></div>
-  <div class="tag t2" id="t2">Fokus <b id="fv">85%</b></div>
+  <div class="tag t1 lg" id="t1"><span class="sh"></span><i></i><span id="st">Pandangan: layar</span></div>
+  <div class="tag t2 lg" id="t2"><span class="sh"></span>Fokus <b id="fv">85%</b></div>
   <div class="hcopy" id="hcopy">
    <p>Asisten pemantauan fokus real-time yang membaca wajah dan gerak mata Anda, langsung di perangkat Anda.</p>
-   <div class="row"><button class="btn w" type="button" data-open>Mulai uji coba gratis <span class="ar" aria-hidden="true">→</span></button><a class="btn" href="#fitur">Lihat fitur <span class="ar" aria-hidden="true">↓</span></a></div>
+   <div class="row"><button class="btn w" type="button" data-open>Mulai uji coba gratis <span class="ar" aria-hidden="true">→</span></button><a class="btn lg" href="#fitur"><span class="sh"></span>Lihat fitur <span class="ar" aria-hidden="true">↓</span></a></div>
   </div>
   <div class="hint" id="hint"><i></i>Scroll</div>
  </div>
 </section>
 
 <style>
+.glow-bg{position:relative;isolation:isolate}.glow-bg::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 20% 30%,rgba(255,180,58,.16),transparent 70%),radial-gradient(35% 40% at 80% 75%,rgba(255,140,40,.12),transparent 70%),radial-gradient(30% 30% at 55% 50%,rgba(120,150,255,.07),transparent 70%)}
 .feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:56px}
-.ft{position:relative;background:linear-gradient(180deg,#121317,#0b0c0f);border:1px solid var(--line);border-radius:18px;padding:28px;overflow:hidden;transition:transform .4s cubic-bezier(.2,.7,.2,1),border-color .4s}
+.ft{position:relative;border:1px solid var(--line);border-radius:18px;padding:28px;overflow:hidden;transition:transform .4s cubic-bezier(.2,.7,.2,1),border-color .4s}
 .ft:hover{transform:translateY(-6px);border-color:#3a3c44}
-.ft::after{content:"";position:absolute;left:20%;right:20%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);opacity:0;transition:opacity .4s}.ft:hover::after{opacity:1}
 .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;margin-bottom:22px;background:radial-gradient(circle at 50% 40%,rgba(255,180,58,.28),rgba(255,180,58,.04));border:1px solid rgba(255,180,58,.25);color:var(--gold2)}
 .ic svg{filter:drop-shadow(0 0 6px rgba(255,180,58,.7))}.ft:hover .ic{animation:float 1.6s ease-in-out infinite}@keyframes float{50%{transform:translateY(-5px)}}
 .ft h3{font-size:18px;margin-bottom:10px;letter-spacing:.02em}.ft p{margin:0;color:var(--mute);font-size:15px}
 @media(max-width:900px){.feat{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:580px){.feat{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="sec" id="fitur">
+<section class="sec glow-bg" id="fitur">
  <div class="wrap">
   <h2 class="glow rv">Fitur Utama</h2>
   <p class="sub rv">Satu mata yang memperhatikan cara Anda bekerja, lalu mengingatkan dengan lembut saat fokus mulai lepas.</p>
@@ -136,7 +146,7 @@ header.sm{background:rgba(5,5,6,.92);border-color:var(--line)}
 .br .lb{display:flex;justify-content:space-between;font-weight:500;margin-bottom:10px;font-size:15px}.br .lb b{font-variant-numeric:tabular-nums;color:#fff}
 .tr{height:6px;border-radius:6px;background:#1b1c21;overflow:hidden}.tr i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#8a8c93,#fff);box-shadow:0 0 12px rgba(255,255,255,.5);transition:width 1.6s cubic-bezier(.2,.7,.2,1)}
 .br.g .tr i{background:linear-gradient(90deg,#a86a14,var(--gold));box-shadow:0 0 12px rgba(255,180,58,.6)}
-.core{position:relative;border:1px solid var(--line);border-radius:22px;background:radial-gradient(80% 70% at 50% 35%,#1a1c24,#0b0c10);padding:32px;text-align:center;overflow:hidden;min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.core{position:relative;border:1px solid var(--line);border-radius:22px;padding:32px;text-align:center;overflow:hidden;min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
 .orbit{position:absolute;left:50%;top:38%;width:190px;height:190px;transform:translate(-50%,-50%)}
 .orbit i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,.18)}
 .orbit i:nth-child(1){border-color:rgba(255,180,58,.6);border-right-color:transparent;animation:spin 6s linear infinite}
@@ -147,13 +157,13 @@ header.sm{background:rgba(5,5,6,.92);border-color:var(--line)}
 .core h3{font-size:20px}.core p{margin:8px 0 0;color:var(--mute);font-size:14px;max-width:32ch}
 @media(max-width:820px){.tech{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="sec" id="teknologi" style="background:linear-gradient(180deg,var(--bg),var(--bg2) 40%,var(--bg))">
+<section class="sec glow-bg" id="teknologi" style="background:linear-gradient(180deg,var(--bg),var(--bg2) 40%,var(--bg))">
  <div class="wrap">
   <h2 class="glow rv">Teknologi di Balik Mata</h2>
   <p class="sub rv">Begini rangkuman satu sesi belajar dua jam terlihat di dashboard Anda.</p>
   <div class="tech">
    <div class="bars rv" id="bars"></div>
-   <div class="core rv"><div class="orbit" aria-hidden="true"><i></i><i></i><i></i><b></b></div><h3 class="glow">Model Lokal</h3><p>Analisis berjalan di perangkat, sekitar 15 kali per detik. Frame kamera dibuang setelah dibaca.</p></div>
+   <div class="core rv lg blur"><span class="sh"></span><div class="orbit" aria-hidden="true"><i></i><i></i><i></i><b></b></div><h3 class="glow">Model Lokal</h3><p>Analisis berjalan di perangkat, sekitar 15 kali per detik. Frame kamera dibuang setelah dibaca.</p></div>
   </div>
   <p class="note rv" style="margin-top:18px">Angka di atas adalah contoh sesi untuk prototipe, bukan hasil pengukuran.</p>
  </div>
@@ -207,15 +217,15 @@ header.sm{background:rgba(5,5,6,.92);border-color:var(--line)}
 
 <style>
 .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:56px}
-.pc{border:1px solid var(--line);border-radius:20px;padding:30px;background:#0c0d10;display:flex;flex-direction:column;transition:transform .4s cubic-bezier(.2,.7,.2,1),border-color .4s}
+.pc{border:1px solid var(--line);border-radius:20px;padding:30px;display:flex;flex-direction:column;transition:transform .4s cubic-bezier(.2,.7,.2,1),border-color .4s}
 .pc:hover{transform:translateY(-6px);border-color:#3a3c44}
-.pc.hl{border-color:rgba(255,180,58,.6);box-shadow:0 0 40px rgba(255,180,58,.12),inset 0 0 30px rgba(255,180,58,.05)}
+.pc.hl{border-color:rgba(255,180,58,.6)!important;box-shadow:0 0 40px rgba(255,180,58,.12),inset 0 0 30px rgba(255,180,58,.05)}
 .pc h3{font-size:18px}.pc .pr{font:800 34px Orbitron,sans-serif;margin:16px 0 4px;white-space:nowrap}.pc .pr small{font:400 14px Inter,sans-serif;color:var(--mute)}
 .pc ul{list-style:none;padding:0;margin:18px 0 26px;display:grid;gap:10px;font-size:15px;color:#d6d7db;flex:1}.pc li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold);margin-right:12px;vertical-align:middle}
 .pc .btn{justify-content:center}
 @media(max-width:900px){.plans{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="sec" id="harga" style="padding-top:0">
+<section class="sec glow-bg" id="harga" style="padding-top:0">
  <div class="wrap">
   <h2 class="glow rv">Harga</h2>
   <p class="sub rv">Mulai gratis 14 hari tanpa kartu. Batalkan kapan saja.</p>
@@ -239,7 +249,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:space-bet
 <footer><div class="wrap"><span class="logo" style="font-size:14px">POCUS</span><span>Untuk profesional &amp; mahasiswa</span><span>© 2026</span></div></footer>
 
 <style>
-dialog{border:1px solid var(--line);border-radius:20px;background:#0d0e11;color:var(--ink);padding:clamp(22px,4vw,34px);width:min(440px,92vw);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog{border:1px solid var(--line);border-radius:24px;background:rgba(16,17,21,.55);color:var(--ink);padding:clamp(22px,4vw,34px);width:min(440px,92vw);box-shadow:0 30px 80px rgba(0,0,0,.6)}
 dialog::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
 dialog[open]{animation:pop .35s cubic-bezier(.2,.7,.2,1)}@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}}
 dialog h2{font-size:22px}dialog .s{color:var(--mute);margin:6px 0 18px;font-size:15px}
@@ -253,7 +263,7 @@ dialog .btn{width:100%;justify-content:center;margin-top:20px}
 .x{position:absolute;right:12px;top:12px;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:24px;cursor:pointer;border-radius:50%}.x{transition:color .2s,transform .35s cubic-bezier(.3,1.6,.5,1),background .2s}.x:hover{color:#fff;transform:rotate(90deg);background:rgba(255,255,255,.08)}.x:active{transform:rotate(90deg) scale(.85)}
 #msg{min-height:20px;margin:12px 0 0;font-size:14px;color:var(--gold2)}
 </style>
-<dialog id="dlg" aria-labelledby="dlgT">
+<dialog id="dlg" class="lg blur" aria-labelledby="dlgT"><span class="sh"></span>
  <button class="x" type="button" aria-label="Tutup" id="dx">×</button>
  <form id="lf" novalidate>
   <h2 id="dlgT">Masuk ke Workspace</h2>
@@ -278,7 +288,7 @@ $('#featList').innerHTML=[
  ['Sesi Pomodoro','Timer fokus dan istirahat yang menyesuaikan ritme Anda.','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>'],
  ['Laporan Harian','Jam terbaik Anda dan pemicu distraksi terbesar dalam satu layar.','<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'],
  ['Mode Tim','Statistik fokus agregat untuk tim, tanpa data per wajah.','<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2 1-4 4-4"/>']
-].map(f=>`<article class="ft rv"><div class="ic">${svg(f[2])}</div><h3>${f[0]}</h3><p>${f[1]}</p></article>`).join('');
+].map(f=>`<article class="ft rv lg blur"><span class="sh"></span><div class="ic">${svg(f[2])}</div><h3>${f[0]}</h3><p>${f[1]}</p></article>`).join('');
 $('#bars').innerHTML=[['Mata pada layar',82,1],['Mata keluar layar',11,0],['Wajah tidak terdeteksi',7,0]]
  .map(b=>`<div class="br ${b[2]?'g':''}"><div class="lb"><span>${b[0]}</span><b data-v="${b[1]}">0%</b></div><div class="tr"><i data-w="${b[1]}"></i></div></div>`).join('');
 $('#privList').innerHTML=['Video diproses di perangkat dan langsung dibuang','Tidak ada pengenalan identitas atau penyimpanan wajah','Data ringkas dienkripsi saat dikirim dan disimpan','Kamera bisa dijeda kapan saja dengan satu klik']
@@ -286,7 +296,7 @@ $('#privList').innerHTML=['Video diproses di perangkat dan langsung dibuang','Ti
 $('#planList').innerHTML=[['Personal','Rp0','/14 hari',['Deteksi real-time','Riwayat 7 hari','1 perangkat'],'Coba gratis',''],
  ['Pro','Rp49rb','/bulan',['Semua fitur Personal','Laporan harian','Riwayat tanpa batas','3 perangkat'],'Pilih Pro','hl'],
  ['Tim','Rp39rb','/orang/bulan',['Semua fitur Pro','Dashboard tim agregat','Admin & SSO','Dukungan prioritas'],'Hubungi kami','']]
- .map(p=>`<div class="pc rv ${p[5]}"><h3>${p[0]}</h3><div class="pr">${p[1]} <small>${p[2]}</small></div><ul>${p[3].map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn ${p[5]?'w':''}" type="button" data-open>${p[4]}</button></div>`).join('');
+ .map(p=>`<div class="pc rv lg blur ${p[5]}"><span class="sh"></span><h3>${p[0]}</h3><div class="pr">${p[1]} <small>${p[2]}</small></div><ul>${p[3].map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn ${p[5]?'w':'lg'}" type="button" data-open>${p[5]?'':'<span class="sh"></span>'}${p[4]}</button></div>`).join('');
 
 // reveal on scroll
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const t=e.target;t.classList.add('in');io.unobserve(t);
@@ -295,6 +305,9 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return
 document.querySelectorAll('.rv').forEach(el=>{const sib=[...el.parentElement.children].filter(c=>c.classList.contains('rv'));el.style.transitionDelay=Math.min(sib.indexOf(el),5)*100+'ms';io.observe(el)});
 
 // login dialog
+// liquid glass: move the sheen with the pointer and wobble on press
+let gTick=null;document.addEventListener('pointermove',e=>{const g=e.target.closest&&e.target.closest('.lg');if(!g||gTick)return;gTick=requestAnimationFrame(()=>{gTick=null;const r=g.getBoundingClientRect();g.style.setProperty('--mx',(e.clientX-r.left)+'px');g.style.setProperty('--my',(e.clientY-r.top)+'px')})},{passive:true});
+document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('.lg.btn,.lg.ft,.lg.pc,.navpill a');if(!g||reduce)return;const el=g.classList.contains('lg')?g:g;el.classList.remove('press');void el.offsetWidth;el.classList.add('press')});
 // ripple on every button
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn');if(!b||reduce)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,sp=document.createElement('span');
  sp.className='rp';sp.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(sp);setTimeout(()=>sp.remove(),700)});
@@ -329,7 +342,7 @@ setTimeout(start,reduce?0:4700);
 // scroll progress through the hero
 const hd=$('#hd'),top=$('#top'),hcopy=$('#hcopy'),hint=$('#hint');let prog=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t*t*(3-2*t);
-const onScroll=()=>{hd.classList.toggle('sm',scrollY>40);const r=top.getBoundingClientRect();prog=clamp(-r.top/(r.height-innerHeight),0,1);
+const onScroll=()=>{const r=top.getBoundingClientRect();hd.classList.toggle('glassy',r.bottom<innerHeight*.35);prog=clamp(-r.top/(r.height-innerHeight),0,1);
  const a=ease(clamp((prog-.35)/.4,0,1));hcopy.style.opacity=a;hcopy.style.transform=`translateY(${(1-a)*20}px)`;hcopy.style.pointerEvents=a>.5?'auto':'none';
  hint.style.opacity=prog>.05?0:1;big.style.transform=`translate(-50%,calc(-50% - ${ease(clamp(prog/.8,0,1))*10}vh)) scale(${1+prog*.12})`};
 let sTick=false;addEventListener('scroll',()=>{if(!sTick){sTick=true;requestAnimationFrame(()=>{sTick=false;onScroll()})}},{passive:true});onScroll();
