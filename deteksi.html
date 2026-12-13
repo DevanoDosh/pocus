@@ -43,13 +43,13 @@ a{color:inherit}
 
 <style>
 /* entering through the eye: a black screen whose iris opens */
-#iris{position:fixed;inset:0;z-index:100;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0,transparent var(--r,0px),#000 calc(var(--r,0px) + 1px));animation:open 1.3s cubic-bezier(.7,0,.2,1) .15s forwards}
-#iris::before{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#fff6dc;box-shadow:0 0 30px 10px rgba(255,180,58,.8);animation:spark .6s ease-out forwards}
-@property --r{syntax:"<length>";inherits:false;initial-value:0px}
-@keyframes open{to{--r:150vmax;visibility:hidden}}@keyframes spark{to{transform:scale(6);opacity:0}}
+#iris{position:fixed;inset:0;z-index:100;pointer-events:none;overflow:hidden;animation:gone 0s 1.5s forwards}
+#iris::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;box-shadow:0 0 0 150vmax #000;transform:scale(.05);will-change:transform;animation:open 1.3s cubic-bezier(.7,0,.2,1) .15s forwards}
+#iris::before{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#fff6dc;box-shadow:0 0 30px 10px rgba(255,180,58,.8);z-index:1;animation:spark .6s ease-out forwards}
+@keyframes open{to{transform:scale(160)}}@keyframes spark{to{transform:scale(6);opacity:0}}@keyframes gone{to{visibility:hidden}}
 .bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(45% 40% at 15% 20%,rgba(255,180,58,.12),transparent 70%),radial-gradient(40% 45% at 85% 80%,rgba(255,140,40,.1),transparent 70%),radial-gradient(35% 30% at 60% 45%,rgba(120,150,255,.06),transparent 70%)}
 header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px max(3vw,10px) 0;pointer-events:none}
-.navpill{pointer-events:auto;display:flex;align-items:center;gap:20px;min-height:58px;max-width:1120px;margin:0 auto;padding:0 8px 0 20px;border-radius:999px}
+.navpill{background:linear-gradient(145deg,rgba(28,29,34,.86),rgba(12,12,15,.78) 45%,rgba(28,29,34,.82));pointer-events:auto;display:flex;align-items:center;gap:20px;min-height:58px;max-width:1120px;margin:0 auto;padding:0 8px 0 20px;border-radius:999px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 16px Orbitron,sans-serif;letter-spacing:.04em}
 .logo svg{filter:drop-shadow(0 0 6px rgba(255,255,255,.6))}
 .navpill .sp{margin-left:auto}
@@ -59,7 +59,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px max(3vw,10px)
 <div id="iris" aria-hidden="true"></div>
 <div class="bgfx" aria-hidden="true"></div>
 <header>
- <nav class="navpill lg blur" aria-label="Navigasi"><span class="sh"></span>
+ <nav class="navpill lg" aria-label="Navigasi"><span class="sh"></span>
   <a class="logo" href="index.html"><svg width="24" height="24" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M3 17c4-7 9-10 14-10s10 3 14 10c-4 7-9 10-14 10S7 24 3 17z"/><circle cx="17" cy="17" r="4.5" fill="#fff"/></svg>POCUS</a>
   <a class="back sp" href="index.html">← <span>Kembali ke </span>Beranda</a>
  </nav>
@@ -251,13 +251,13 @@ dialog h2{font-size:22px;margin-bottom:6px}dialog p{color:var(--mute);margin:0 0
 {
 const T=window.THREE,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let gl=false;try{gl=!!T&&!!document.createElement('canvas').getContext('webgl')}catch(e){}
-if(gl){
+const init=()=>{
  const ADD=T.AdditiveBlending,rnd=(a,b)=>a+Math.random()*(b-a),small=Math.min(innerWidth,innerHeight)<700,Q=small?.6:1;
  const dc=document.createElement('canvas');dc.width=dc.height=64;{const g=dc.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
   gr.addColorStop(0,'rgba(255,250,235,1)');gr.addColorStop(.22,'rgba(255,205,120,.85)');gr.addColorStop(1,'rgba(255,150,30,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)}
  const dot=new T.CanvasTexture(dc),GOLD=new T.Color(0xffb43a),PALE=new T.Color(0xfff0c8);
  const sph=(r,th,ph)=>new T.Vector3(r*Math.sin(th)*Math.cos(ph),r*Math.cos(th),r*Math.sin(th)*Math.sin(ph));
- const mk=(host,fov,z)=>{const el=document.getElementById(host);const r=new T.WebGLRenderer({antialias:!small,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,small?1.5:2));
+ const mk=(host,fov,z,dprMax)=>{const el=document.getElementById(host);const r=new T.WebGLRenderer({antialias:!small,alpha:true,powerPreference:'high-performance'});r.setPixelRatio(Math.min(devicePixelRatio,dprMax));
   el.appendChild(r.domElement);const sc=new T.Scene(),cam=new T.PerspectiveCamera(fov,1,.05,60);cam.position.z=z;
   const fit=()=>{const w=el.clientWidth,h=el.clientHeight||w;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};new ResizeObserver(fit).observe(el);fit();
   let vis=true;new IntersectionObserver(es=>vis=es[0].isIntersecting).observe(el);return {el,r,sc,cam,get vis(){return vis&&el.offsetParent!==null}}};
@@ -265,7 +265,7 @@ if(gl){
  const arc=(r,a0,a1,op,c,set)=>{const q=[];for(let i=0;i<=96;i++){const a=a0+(a1-a0)*i/96;q.push(new T.Vector3(Math.cos(a)*r,Math.sin(a)*r,0))}return new T.Line(new T.BufferGeometry().setFromPoints(q),lm(op,c,set))};
 
  /* ---- 1. JARVIS sphere without the eye (title area) ---- */
- const A=mk('sphere',36,5.4),holo=new T.Group();A.sc.add(holo);
+ const A=mk('sphere',36,5.4,small?1:1.5),holo=new T.Group();A.sc.add(holo);
  const shell=(r,n,size,op)=>{const p=[],c=[];for(let i=0;i<n;i++){const v=sph(r*rnd(.96,1.04),Math.acos(rnd(-1,1)),rnd(0,6.283));p.push(v.x,v.y,v.z);
    const k=GOLD.clone().lerp(PALE,Math.random()**3).multiplyScalar(rnd(.35,1));c.push(k.r,k.g,k.b)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));
@@ -283,7 +283,7 @@ if(gl){
  document.getElementById('sphere').classList.add('on');
 
  /* ---- 2. the eye from inside JARVIS (camera idle panel) ---- */
- const B=mk('eye3d',36,4.3),emats=[],eye=new T.Group();B.sc.add(eye);
+ const B=mk('eye3d',36,4.3,2),emats=[],eye=new T.Group();B.sc.add(eye);
  const glow=new T.Sprite(new T.SpriteMaterial({map:dot,color:0xffa52a,transparent:true,opacity:.55,blending:ADD,depthWrite:false}));glow.scale.set(1.7,1.7,1);eye.add(glow);
  const iris=new T.Group();eye.add(iris);
  {const p=[];for(let i=0;i<220;i++){const a=i/220*6.283+rnd(-.01,.01),r0=rnd(.16,.22),r1=rnd(.36,.52);p.push(Math.cos(a)*r0,Math.sin(a)*r0,0,Math.cos(a)*r1,Math.sin(a)*r1,0)}
@@ -298,29 +298,32 @@ if(gl){
  addEventListener('pointermove',e=>{const r=host.getBoundingClientRect();if(!r.width)return;tx=Math.max(-.6,Math.min(.6,(e.clientX-(r.left+r.width/2))/innerWidth*1.6));ty=Math.max(-.5,Math.min(.5,(e.clientY-(r.top+r.height/2))/innerHeight*1.6));idle=0},{passive:true});
  host.addEventListener('click',()=>{blink=1;pulse=1});
 
- /* ---- use our 3D file (model/pocus_mata_hologram.glb): sphere parts on top, eye parts in the camera panel ---- */
+ /* ---- our 3D file, split in two: model/mata_inti.glb (eye) and model/mata_bola.glb (sphere) ---- */
  let glbSpin=null;
- if(T.GLTFLoader)new T.GLTFLoader().load('model/pocus_mata_hologram.glb',g=>{
-  const prep=(root,keep,k)=>{root.traverse(o=>{if(o.isMesh){o.visible=keep.includes(o.name);const m=o.material;m.toneMapped=false;m.color&&m.color.set(0x000000);m.metalness=0;m.roughness=1;m.emissiveIntensity=k;m.transparent=true;m.depthWrite=false;m.blending=ADD}});return root};
-  const names=['Partikel','Sirkuit','Cincin','Iris','Pupil','Kelopak'],found=[];g.scene.traverse(o=>{if(o.isMesh)found.push(o.name)});
-  if(!names.every(n=>found.includes(n)))return;                       // unexpected file: keep the drawn version
-  // top: the sphere without its eye
-  const top=prep(g.scene.clone(true),['Partikel','Sirkuit','Cincin'],.42);
-  holo.children.slice().forEach(c=>{if(c!==core)c.visible=false});holo.add(top);glbSpin=top.getObjectByName('Cincin');
-  // camera panel: only the eye
-  const e=prep(g.scene.clone(true),['Iris','Pupil','Kelopak'],.5);
-  [...iris.children].forEach(c=>{if(c!==pupil)c.visible=false});pupil.visible=false;lids.children.forEach(c=>c.visible=false);
-  const ir=e.getObjectByName('Iris'),pu=e.getObjectByName('Pupil'),kl=e.getObjectByName('Kelopak');
-  [ir,pu].forEach(o=>{o.position.z-=.3;iris.add(o)});kl.position.z-=.25;lids.add(kl);
-  const pglow=new T.Sprite(new T.SpriteMaterial({map:dot,color:0xfff2d0,transparent:true,opacity:.8,blending:ADD,depthWrite:false}));pglow.scale.set(.45,.45,1);pglow.material.opacity=.6;iris.add(pglow);
- },undefined,err=>console.warn('file 3D tidak termuat, memakai versi kode',err));
+ const prep=(root,keep,k)=>{root.traverse(o=>{if(o.isMesh){o.visible=keep.includes(o.name);const m=o.material;m.toneMapped=false;m.color&&m.color.set(0x000000);m.metalness=0;m.roughness=1;m.emissiveIntensity=k;m.transparent=true;m.depthWrite=false;m.blending=ADD}});return root};
+ const has=(sc,names)=>{const f=[];sc.traverse(o=>{if(o.isMesh)f.push(o.name)});return names.every(n=>f.includes(n))};
+ if(T.GLTFLoader){const L=new T.GLTFLoader();
+  // eye from inside JARVIS (small file, loads first)
+  L.load('model/mata_inti.glb',g=>{if(!has(g.scene,['Iris','Pupil','Kelopak']))return;
+   const e=prep(g.scene,['Iris','Pupil','Kelopak'],.5);
+   [...iris.children].forEach(c=>{if(c!==pupil)c.visible=false});pupil.visible=false;lids.children.forEach(c=>c.visible=false);
+   const ir=e.getObjectByName('Iris'),pu=e.getObjectByName('Pupil'),kl=e.getObjectByName('Kelopak');
+   [ir,pu].forEach(o=>{o.position.z-=.3;iris.add(o)});kl.position.z-=.25;lids.add(kl);
+   const pglow=new T.Sprite(new T.SpriteMaterial({map:dot,color:0xfff2d0,transparent:true,opacity:.6,blending:ADD,depthWrite:false}));pglow.scale.set(.45,.45,1);iris.add(pglow);
+   // then the sphere without its eye
+   setTimeout(()=>L.load('model/mata_bola.glb',g2=>{if(!has(g2.scene,['Partikel','Sirkuit','Cincin']))return;
+    const top=prep(g2.scene,['Partikel','Sirkuit','Cincin'],.42);holo.children.slice().forEach(c=>{if(c!==core)c.visible=false});holo.add(top);glbSpin=top.getObjectByName('Cincin')},
+    undefined,err=>console.warn('bola 3D tidak termuat, memakai versi kode',err)),400);
+  },undefined,err=>console.warn('mata 3D tidak termuat, memakai versi kode',err));
+ }
 
  /* ---- shared loop: each canvas draws only while it is on screen; slower while a session runs ---- */
  const camCard=document.querySelector('.cam');let last=performance.now(),acc=0;
  (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
-  const busy=camCard&&camCard.classList.contains('running');acc+=dt;if(busy&&acc<1/15)return;const step=busy?acc:dt;acc=0;
-  if(A.vis){holo.rotation.y=(reduce?0:t*.12)+cx*.3;holo.rotation.x=cy*.2;s2.rotation.y=f2.rotation.y=reduce?0:-t*.2;f3.rotation.x=reduce?0:t*.15;
-   if(!reduce){rings.forEach(g=>g.rotation.z+=g.userData.s*step);if(glbSpin)glbSpin.rotation.y+=.18*step}
+  const busy=camCard&&camCard.classList.contains('running');acc+=dt;const step=dt;
+  const drawA=acc>=(busy?1/15:1/30);if(drawA)acc=0;
+  if(A.vis&&drawA){holo.rotation.y=(reduce?0:t*.12)+cx*.3;holo.rotation.x=cy*.2;s2.rotation.y=f2.rotation.y=reduce?0:-t*.2;f3.rotation.x=reduce?0:t*.15;
+   if(!reduce){rings.forEach(g=>g.rotation.z=g.userData.s*t);if(glbSpin)glbSpin.rotation.y=.18*t}
    mats.forEach(m=>m.opacity=m.userData.base*(reduce?1:.82+.18*Math.sin(t*(3+m.id%5)+m.id)));core.material.opacity=.3+.1*Math.sin(t*1.7);A.r.render(A.sc,A.cam)}
   if(B.vis){idle+=step;if(idle>2.5){if(Math.random()<step*.9){tx=rnd(-.45,.45);ty=rnd(-.25,.25)}}
    const k=reduce?1:1-Math.pow(.002,step);cx+=(tx-cx)*k;cy+=(ty-cy)*k;
@@ -331,7 +334,8 @@ if(gl){
    pulse=Math.max(0,pulse-step*1.5);glow.material.opacity=.3+pulse*.4+.04*Math.sin(t*2);pupil.scale.setScalar(.42*(1+Math.sin(t*1.6)*.06+pulse*.8));
    emats.forEach(m=>m.opacity=m.userData.base*(reduce?1:.85+.15*Math.sin(t*(3+m.id%5)+m.id)));B.r.render(B.sc,B.cam)}
  })(last);
-}
+};
+if(gl)setTimeout(init,reduce?0:1100);
 }
 </script>
 <script type="module">
