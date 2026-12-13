@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pocus — Sistem Deteksi Distraksi</title>
-<meta name="claude:search" content="Landing page gelap dan sinematik untuk Pocus, asisten pemantauan fokus yang mendeteksi wajah dan gerak mata lewat kamera. Dibuka dengan kilau bintang, lalu bola mata hologram 3D berwarna emas di depan judul besar yang menyala; kamera mundur saat halaman di-scroll dan mata mengikuti kursor. Berisi fitur, contoh hasil sesi dengan bar persentase, privasi, harga dan jendela masuk, mirip halaman produk teknologi futuristik.">
+<meta name="claude:search" content="Landing page gelap dan sinematik untuk Pocus, asisten pemantauan fokus yang mendeteksi wajah dan gerak mata lewat kamera. Dibuka dengan kilau bintang, lalu bola mata hologram 3D berwarna emas di depan judul besar yang menyala; kamera mundur saat halaman di-scroll dan mata mengikuti kursor. Berisi fitur, contoh hasil sesi dengan bar persentase, privasi dan jendela masuk, mirip halaman produk teknologi futuristik.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
    IDEA: panggung gelap; satu mata hologram berdiri di depan nama produk dan kamera mundur saat di-scroll.
    PICTURE: bola mata hologram emas (Three.js) memenuhi layar pertama.
    COLOUR and TYPE: hitam pekat, putih menyala, aksen emas hologram; Orbitron untuk judul, Inter untuk teks.
-   LAYOUT: hero sticky setinggi beberapa layar, lalu fitur, contoh sesi, privasi, harga, ajakan, footer. */
+   LAYOUT: hero sticky setinggi beberapa layar, lalu fitur, contoh sesi, privasi, ajakan, footer. */
 :root{color-scheme:dark;--bg:#050506;--bg2:#0b0c0f;--card:#101114;--line:#22242a;--ink:#f2f2f3;--mute:#9a9ca3;--gold:#ffb43a;--gold2:#ffd27a;--red:#ff5a3c}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px;overflow-x:clip}
@@ -83,7 +83,7 @@ header.glassy .navpill{background:linear-gradient(145deg,rgba(255,255,255,.12),r
 <header id="hd">
  <div class="wrap nav lg navpill"><span class="sh"></span>
   <a class="logo" href="#top"><svg width="26" height="26" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M3 17c4-7 9-10 14-10s10 3 14 10c-4 7-9 10-14 10S7 24 3 17z"/><circle cx="17" cy="17" r="4.5" fill="#fff"/></svg><span>POCUS</span></a>
-  <nav class="links" aria-label="Navigasi utama"><a href="#top">Beranda</a><a href="#fitur">Fitur</a><a href="#teknologi">Teknologi</a><a href="#privasi">Privasi</a><a href="#harga">Harga</a><a href="deteksi.html" data-dive>Deteksi</a></nav>
+  <nav class="links" aria-label="Navigasi utama"><a href="#top">Beranda</a><a href="#fitur">Fitur</a><a href="#teknologi">Teknologi</a><a href="#privasi">Privasi</a><a href="deteksi.html" data-dive>Deteksi</a></nav>
   <button class="btn w" type="button" data-open>Masuk <span class="ar" aria-hidden="true">→</span></button>
  </div>
 </header>
@@ -122,7 +122,7 @@ header.glassy .navpill{background:linear-gradient(145deg,rgba(255,255,255,.12),r
   <div class="tag t2 lg" id="t2"><span class="sh"></span>Fokus <b id="fv">85%</b></div>
   <div class="hcopy" id="hcopy">
    <p>Asisten pemantauan fokus real-time yang membaca wajah dan gerak mata Anda, langsung di perangkat Anda.</p>
-   <div class="row"><button class="btn w" type="button" data-open>Mulai uji coba gratis <span class="ar" aria-hidden="true">→</span></button><a class="btn lg" href="deteksi.html" data-dive><span class="sh"></span>Mulai Deteksi <span class="ar" aria-hidden="true">→</span></a><a class="btn lg" href="#fitur"><span class="sh"></span>Lihat fitur <span class="ar" aria-hidden="true">↓</span></a></div>
+   <div class="row"><button class="btn w" type="button" data-open>Mulai Sekarang <span class="ar" aria-hidden="true">→</span></button><a class="btn lg" href="deteksi.html" data-dive><span class="sh"></span>Mulai Deteksi <span class="ar" aria-hidden="true">→</span></a><a class="btn lg" href="#fitur"><span class="sh"></span>Lihat fitur <span class="ar" aria-hidden="true">↓</span></a></div>
   </div>
   <button class="eyehint lg" id="eyehint" type="button" data-dive><span class="sh"></span><i></i>Klik mata untuk mulai deteksi</button>
   <div class="hint" id="hint"><i></i>Scroll</div>
@@ -223,25 +223,6 @@ header.glassy .navpill{background:linear-gradient(145deg,rgba(255,255,255,.12),r
 </section>
 
 <style>
-.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:56px}
-.pc{border:1px solid var(--line);border-radius:20px;padding:30px;display:flex;flex-direction:column;transition:transform .4s cubic-bezier(.2,.7,.2,1),border-color .4s}
-.pc:hover{transform:translateY(-6px);border-color:#3a3c44}
-.pc.hl{border-color:rgba(255,180,58,.6)!important;box-shadow:0 0 40px rgba(255,180,58,.12),inset 0 0 30px rgba(255,180,58,.05)}
-.pc h3{font-size:18px}.pc .pr{font:800 34px Orbitron,sans-serif;margin:16px 0 4px;white-space:nowrap}.pc .pr small{font:400 14px Inter,sans-serif;color:var(--mute)}
-.pc ul{list-style:none;padding:0;margin:18px 0 26px;display:grid;gap:10px;font-size:15px;color:#d6d7db;flex:1}.pc li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold);margin-right:12px;vertical-align:middle}
-.pc .btn{justify-content:center}
-@media(max-width:900px){.plans{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="sec glow-bg" id="harga" style="padding-top:0">
- <div class="wrap">
-  <h2 class="glow rv">Harga</h2>
-  <p class="sub rv">Mulai gratis 14 hari tanpa kartu. Batalkan kapan saja.</p>
-  <div class="plans" id="planList"></div>
-  <p class="note" style="margin-top:16px;text-align:center">Harga dan paket adalah contoh untuk prototipe.</p>
- </div>
-</section>
-
-<style>
 .cta{text-align:center;padding:clamp(90px,14vw,170px) 20px;position:relative;overflow:hidden;background:radial-gradient(50% 60% at 50% 60%,rgba(255,180,58,.12),transparent 70%)}
 .cta h2{font-size:clamp(30px,6vw,64px)}.cta p{color:var(--mute);margin:16px auto 30px;max-width:46ch}
 footer{border-top:1px solid var(--line);padding:28px 0;font-size:14px;color:var(--mute)}
@@ -250,7 +231,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:space-bet
 <section class="cta" id="kontak">
  <h2 class="glow rv">Siap Fokus Lebih Lama?</h2>
  <p class="rv">Buat workspace dalam dua menit. Pertanyaan atau kemitraan: halo@pocus.id</p>
- <button class="btn w rv" type="button" data-open>Mulai uji coba gratis <span class="ar" aria-hidden="true">→</span></button>
+ <button class="btn w rv" type="button" data-open>Mulai Sekarang <span class="ar" aria-hidden="true">→</span></button>
 </section>
 </main>
 <footer><div class="wrap"><span class="logo" style="font-size:14px">POCUS</span><span>Untuk profesional &amp; mahasiswa</span><span>© 2026</span></div></footer>
@@ -300,11 +281,6 @@ $('#bars').innerHTML=[['Mata pada layar',82,1],['Mata keluar layar',11,0],['Waja
  .map(b=>`<div class="br ${b[2]?'g':''}"><div class="lb"><span>${b[0]}</span><b data-v="${b[1]}">0%</b></div><div class="tr"><i data-w="${b[1]}"></i></div></div>`).join('');
 $('#privList').innerHTML=['Video diproses di perangkat dan langsung dibuang','Tidak ada pengenalan identitas atau penyimpanan wajah','Data ringkas dienkripsi saat dikirim dan disimpan','Kamera bisa dijeda kapan saja dengan satu klik']
  .map(t=>`<li>${svg('<path d="M20 6L9 17l-5-5"/>').replace('26','18').replace('26','18')}<span>${t}</span></li>`).join('');
-$('#planList').innerHTML=[['Personal','Rp0','/14 hari',['Deteksi real-time','Riwayat 7 hari','1 perangkat'],'Coba gratis',''],
- ['Pro','Rp49rb','/bulan',['Semua fitur Personal','Laporan harian','Riwayat tanpa batas','3 perangkat'],'Pilih Pro','hl'],
- ['Tim','Rp39rb','/orang/bulan',['Semua fitur Pro','Dashboard tim agregat','Admin & SSO','Dukungan prioritas'],'Hubungi kami','']]
- .map(p=>`<div class="pc rv lg blur ${p[5]}"><span class="sh"></span><h3>${p[0]}</h3><div class="pr">${p[1]} <small>${p[2]}</small></div><ul>${p[3].map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn ${p[5]?'w':'lg'}" type="button" data-open>${p[5]?'':'<span class="sh"></span>'}${p[4]}</button></div>`).join('');
-
 // reveal on scroll
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const t=e.target;t.classList.add('in');io.unobserve(t);
  if(t.id==='bars')t.querySelectorAll('.br').forEach((b,i)=>setTimeout(()=>{const bar=b.querySelector('i'),num=b.querySelector('b'),v=+bar.dataset.w;bar.style.width=v+'%';
@@ -323,7 +299,7 @@ document.querySelectorAll('.logo').forEach(l=>l.addEventListener('click',()=>{l.
 // highlight the nav link of the section in view
 const navL=[...document.querySelectorAll('.links a')];
 const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)navL.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
-['top','fitur','teknologi','privasi','harga'].forEach(id=>{const el=document.getElementById(id);if(el)spy.observe(el)});
+['top','fitur','teknologi','privasi'].forEach(id=>{const el=document.getElementById(id);if(el)spy.observe(el)});
 // login dialog with animated open/close and a loading button
 const dlg=$('#dlg'),msg=$('#msg');
 const say=t=>{msg.classList.remove('show');void msg.offsetWidth;msg.textContent=t;msg.classList.add('show')};

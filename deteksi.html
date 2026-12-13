@@ -177,6 +177,7 @@ h3.t{font-size:15px;letter-spacing:.06em;margin-bottom:14px;color:#e9e9ec}
      <div class="eye lg"><span class="sh"></span><span>Mata terdeteksi</span><b id="eyeN">—</b></div>
      <div class="eye lg"><span class="sh"></span><span>Mata kanan</span><b id="eyeR">—</b></div>
      <div class="eye lg"><span class="sh"></span><span>Mata kiri</span><b id="eyeLft">—</b></div>
+     <div class="eye lg" style="grid-column:1/-1"><span class="sh"></span><span>Model arah mata</span><b id="modelL" style="font-size:14px">—</b></div>
     </div>
    </section>
    <section class="card lg blur rv" aria-label="Statistik sesi">
@@ -217,7 +218,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
    <div class="fld"><label for="cool">Jeda antar pengingat <b id="coolV">5.0 s</b></label><input id="cool" type="range" min="1" max="60" step="0.5" value="5"></div>
    <div class="fld"><label class="tog"><input id="snd" type="checkbox" checked><i></i>Bunyi pengingat</label></div>
   </div>
-  <p class="note" style="margin:14px 0 0">Nilai 5 detik mengikuti <code>focus.py</code> dan masih sementara, belum dari rujukan jurnal. Kalibrasi: tatap tengah layar 2 detik agar arah mata menyesuaikan wajah Anda.</p>
+  <p class="note" style="margin:14px 0 0">Nilai 5 detik mengikuti <code>focus.py</code> dan masih sementara, belum dari rujukan jurnal. Arah mata dibaca oleh model <code>dataset_arahmata(2)</code>; mata dianggap fokus saat labelnya <b>Stop</b>, sama seperti <code>focus.py</code>.</p>
  </section>
 </main>
 
@@ -248,8 +249,8 @@ const $=s=>document.querySelector(s);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- same rules as focus.py ---------- */
-const GAZE_CLASSES=['Center','Left','Right','Up','Down'];
-const FOCUS_LABEL='Center';       // focus.py memakai "Stop"; di versi web, menatap tengah = fokus
+let GAZE_CLASSES=['Center','Left','Right','Up','Stop'];   // gaze_classes di focus.py
+let FOCUS_LABEL='Stop';            // focus_label di focus.py (dipakai saat model kalian aktif)
 let BATAS=5.0, COOLDOWN=5.0;      // batas_distraction & notif_cooldown
 
 // focus_status(): 2 mata -> fokus kalau salah satu fokus; 1 mata -> mata itu; 0 mata -> distraksi
@@ -258,6 +259,42 @@ function focusStatus(labels,focus=FOCUS_LABEL){
   if(labels.length===1)return labels[0]===focus?'Fokus':'Distraksi';
   return 'Distraksi';
 }
+
+/* ---------- MultiTaskEyeNet (gaze head) from dataset_arahmata(2).pt, BatchNorm folded into conv ---------- */
+let net=null;
+async function loadNet(){
+  const buf=await (await fetch('model/pocus_gaze.bin')).arrayBuffer();
+  const n=new DataView(buf).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));
+  const all=new Float32Array(buf.slice(4+n));let off=0;
+  const t=head.shapes.map(sh=>{const len=sh.reduce((a,b)=>a*b,1),a=all.subarray(off,off+len);off+=len;return a});
+  return {classes:head.classes,size:head.img,c1:[t[0],t[1],32],c2:[t[2],t[3],64],c3:[t[4],t[5],128],fc1:[t[6],t[7]],fc2:[t[8],t[9]]};
+}
+function convRelu(x,C,H,W,[w,b,O]){  // 3x3, stride 2, padding 1, then ReLU
+  const Ho=((H-1)>>1)+1,Wo=((W-1)>>1)+1,out=new Float32Array(O*Ho*Wo);
+  for(let o=0;o<O;o++)for(let oy=0;oy<Ho;oy++)for(let ox=0;ox<Wo;ox++){let s=b[o];
+    for(let c=0;c<C;c++){const wb=(o*C+c)*9,xb=c*H*W;
+      for(let ky=0;ky<3;ky++){const iy=oy*2-1+ky;if(iy<0||iy>=H)continue;const r=xb+iy*W;
+        for(let kx=0;kx<3;kx++){const ix=ox*2-1+kx;if(ix<0||ix>=W)continue;s+=x[r+ix]*w[wb+ky*3+kx]}}}
+    out[(o*Ho+oy)*Wo+ox]=s>0?s:0}
+  return [out,O,Ho,Wo];
+}
+function pool2([x,C,H,W]){const Ho=H>>1,Wo=W>>1,o=new Float32Array(C*Ho*Wo);
+  for(let c=0;c<C;c++)for(let y=0;y<Ho;y++)for(let z=0;z<Wo;z++){const i=c*H*W+2*y*W+2*z;o[(c*Ho+y)*Wo+z]=Math.max(x[i],x[i+1],x[i+W],x[i+W+1])}
+  return [o,C,Ho,Wo]}
+function runNet(chw){
+  let a=pool2(convRelu(chw,3,128,128,net.c1));a=pool2(convRelu(a[0],a[1],a[2],a[3],net.c2));a=convRelu(a[0],a[1],a[2],a[3],net.c3);
+  const f=a[0],[w1,b1]=net.fc1,[w2,b2]=net.fc2,h=new Float32Array(128);
+  for(let i=0;i<128;i++){let s=b1[i];const r=i*2048;for(let j=0;j<2048;j++)s+=w1[r+j]*f[j];h[i]=s>0?s:0}
+  const out=new Float32Array(w2.length/128);for(let i=0;i<out.length;i++){let s=b2[i];for(let j=0;j<128;j++)s+=w2[i*128+j]*h[j];out[i]=s}
+  return out}
+// crop the eye like the Haar eye box: a square around the eye, resized to 128x128 RGB in 0..1
+const cropC=document.createElement('canvas');cropC.width=cropC.height=128;const cropX=cropC.getContext('2d',{willReadFrequently:true});
+function eyeSquare(lm,e,vw,vh){const A=lm[e.a],B=lm[e.b],cx=(A.x+B.x)/2*vw,cy=(A.y+B.y)/2*vh,side=Math.hypot((A.x-B.x)*vw,(A.y-B.y)*vh)*1.6;return [cx-side/2,cy-side/2,side]}
+function predictEye(sq){
+  const [x,y,s]=sq;cropX.drawImage(vid,x,y,s,s,0,0,128,128);const d=cropX.getImageData(0,0,128,128).data,chw=new Float32Array(3*128*128);
+  for(let i=0,p=0;i<16384;i++,p+=4){chw[i]=d[p]/255;chw[16384+i]=d[p+1]/255;chw[32768+i]=d[p+2]/255}
+  const z=runNet(chw);let k=0;for(let i=1;i<z.length;i++)if(z[i]>z[k])k=i;return net.classes[k]}
+window.__net={loadNet,runNet,set:n=>net=n};
 
 /* ---------- eye reading from face landmarks (MediaPipe) ---------- */
 // subject's right eye (image left) and left eye (image right)
@@ -288,16 +325,21 @@ function frontal(lm){const n=lm[1],l=lm[234],r=lm[454];const k=(n.x-l.x)/Math.ma
 function faceBox(lm){let x0=1,y0=1,x1=0,y1=0;for(const p of lm){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}return [x0,y0,x1,y1]}
 
 // smooth each eye's label over the last frames so it doesn't flicker
-const hist={R:[],L:[]};
+const hist={R:[],L:[]},lastLab={R:null,L:null};let doNet=true,netT=0;
 function vote(k,lab){const h=hist[k];h.push(lab);if(h.length>6)h.shift();const c={};h.forEach(x=>c[x]=(c[x]||0)+1);return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]}
 
 function analyse(res){
   const lm=res&&res.faceLandmarks&&res.faceLandmarks[0];
   if(!lm||lm.length<478||!frontal(lm)){hist.R=[];hist.L=[];return {face:null,eyes:[]}}
   const eyes=[];
+  const vw=vid.videoWidth,vh=vid.videoHeight;
   for(const k of ['R','L']){const r=readEye(lm,EYES[k]);
     if(r.open<.17){hist[k]=[];continue}                 // closed eye: not detected, like the Haar eye cascade
-    eyes.push({k,label:vote(k,classify(r)),r})}
+    let label;
+    if(net&&vw){const sq=eyeSquare(lm,EYES[k],vw,vh);r.box=[sq[0]/vw,sq[1]/vh,(sq[0]+sq[2])/vw,(sq[1]+sq[2])/vh];
+      if(doNet||!lastLab[k])lastLab[k]=predictEye(sq);label=lastLab[k]}
+    else label=classify(r);
+    eyes.push({k,label:vote(k,label),r})}
   return {face:faceBox(lm),eyes,lm};
 }
 window.__pocus={focusStatus,classify,readEye,EYES,analyse,setBase:b=>base=b};
@@ -347,6 +389,8 @@ async function start(){
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
     vid.srcObject=stream;await vid.play();
     if(!landmarker)landmarker=await loadModel();
+    if(!net){try{net=await loadNet();GAZE_CLASSES=net.classes;FOCUS_LABEL='Stop'}catch(e){console.warn('model tim gagal dimuat, pakai pembacaan iris',e);net=null;FOCUS_LABEL='Center'}}
+    $('#modelL').textContent=net?'Model tim: dataset_arahmata(2)':'Cadangan: posisi iris';calB.hidden=!!net;
   }catch(e){
     console.warn(e);stopCam();startB.disabled=false;
     idleT.innerHTML=e&&e.name==='NotAllowedError'?'<span class="err">Izin kamera ditolak. Izinkan kamera di pengaturan browser, lalu coba lagi.</span>'
@@ -382,6 +426,7 @@ function loop(now){
   const dt=Math.min(.25,(now-lastT)/1000);lastT=now;
   if(vid.readyState<2||vid.currentTime===lastVT)return;lastVT=vid.currentTime;
   let res=null;try{res=landmarker.detectForVideo(vid,now)}catch(e){return}
+  doNet=now-netT>66;if(doNet)netT=now;
   const a=analyse(res);
   // calibration: average the iris position while the user looks at the centre
   if(calib&&a.eyes.length){a.eyes.forEach(e=>{calib.hs.push(e.r.h);calib.vs.push(e.r.v)});
