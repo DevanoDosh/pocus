@@ -145,7 +145,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px max(3vw,10px)
 
 <style>
 .side{display:grid;gap:18px}
-.status{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.status{display:block}
 .ring{width:132px;height:132px;position:relative}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:8}.ring .bgc{stroke:rgba(255,255,255,.1)}.ring .fg{stroke:var(--ok);stroke-linecap:round;stroke-dasharray:339.3;stroke-dashoffset:339.3;transition:stroke .3s;filter:drop-shadow(0 0 6px currentColor)}
@@ -171,7 +171,6 @@ h3.t{font-size:15px;letter-spacing:.06em;margin-bottom:14px;color:#e9e9ec}
    <section class="card lg blur rv" aria-label="Status">
     <span class="sh"></span>
     <div class="status">
-     <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bgc" cx="60" cy="60" r="54"/><circle class="fg" id="ring" cx="60" cy="60" r="54"/></svg><b><span id="tval">0.0s</span><small id="tmax">dari 1.0s</small></b></div>
      <div><div class="st-lab">Status</div><div class="st-big idle2" id="stBig" role="status" aria-live="polite">SIAP</div><div class="st-sub" id="stSub">Belum ada sesi berjalan.</div></div>
     </div>
    </section>
@@ -454,13 +453,13 @@ window.__pocus={focusStatus,classify,readEye,EYES,analyse,setBase:b=>base=b};
 /* ---------- UI refs ---------- */
 const vid=$('#vid'),ov=$('#ov'),ctx=ov.getContext('2d'),stage=$('#stage'),cam=stage.closest('.cam');
 const startB=$('#startB'),stopB=$('#stopB'),calB=$('#calB'),idleT=$('#idleT');
-const ring=$('#ring'),C=2*Math.PI*54;
+
 const fmt=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 
 /* settings */
 const thr=$('#thr'),cool=$('#cool'),snd=$('#snd');
 const paint=el=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');
-const syncSet=()=>{BATAS=+thr.value;COOLDOWN=+cool.value;$('#thrV').textContent=BATAS.toFixed(1)+' s';$('#coolV').textContent=COOLDOWN.toFixed(1)+' s';$('#tmax').textContent='dari '+BATAS.toFixed(1)+'s';paint(thr);paint(cool);
+const syncSet=()=>{BATAS=+thr.value;COOLDOWN=+cool.value;$('#thrV').textContent=BATAS.toFixed(1)+' s';$('#coolV').textContent=COOLDOWN.toFixed(1)+' s';paint(thr);paint(cool);
   try{localStorage.setItem('pocus_set2',JSON.stringify({b:BATAS,c:COOLDOWN,s:snd.checked}))}catch(e){}};
 try{const s=JSON.parse(localStorage.getItem('pocus_set2')||'null');if(s){thr.value=s.b;cool.value=s.c;snd.checked=s.s}}catch(e){}
 [thr,cool,snd].forEach(el=>el.addEventListener('input',syncSet));syncSet();
@@ -582,7 +581,6 @@ function ui(a,waktu){
   stage.classList.toggle('dis',bad);cam.classList.toggle('dis',bad);
   pillT.textContent=`${status} | Timer: ${waktu.toFixed(1)}s/${BATAS.toFixed(1)}s`;
   const k=Math.min(1,waktu/BATAS);tbar.style.width=(k*100)+'%';
-  ring.style.strokeDashoffset=C*(1-k);ring.style.stroke=bad?'var(--bad)':k>0?'var(--gold)':'var(--ok)';$('#tval').textContent=waktu.toFixed(1)+'s';
   if(!calib)setBig(bad?'DISTRAKSI':'FOKUS',bad?'bad':'',bad?'Mata terlalu lama keluar dari layar.':!a.face?'Wajah belum terdeteksi…':waktu>0?'Mata keluar dari layar, timer berjalan…':'Mata tertuju ke layar.');
   $('#sDur').textContent=fmt(S.dur);$('#sFoc').textContent=fmt(S.foc);$('#sDis').textContent=fmt(S.dis);$('#sEv').textContent=S.ev;
   const pct=S.dur>0?S.foc/S.dur*100:0;$('#sPct').textContent=Math.round(pct)+'%';$('#sBar').style.width=pct+'%';
