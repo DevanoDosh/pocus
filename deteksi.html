@@ -72,13 +72,13 @@ header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px max(3vw,10px)
 .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
 .chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#d6d7db;padding:7px 14px;border-radius:999px}
 .chip i{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
-.halo{position:absolute;left:50%;top:58%;width:min(560px,90vw);aspect-ratio:1;transform:translate(-50%,-50%);z-index:-1;opacity:.55;pointer-events:none}
-.halo circle{fill:none;stroke:var(--gold);transform-origin:50% 50%}
-.halo .a{stroke-dasharray:2 10;animation:spin 40s linear infinite}.halo .b{opacity:.35;stroke-dasharray:120 40;animation:spin 25s linear infinite reverse}
+.halo{position:absolute;left:50%;top:56%;width:min(640px,104vw);aspect-ratio:1;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;opacity:0;transition:opacity 1.4s ease-out .5s}
+.halo.on{opacity:.6}.halo canvas{width:100%!important;height:100%!important;display:block}
+.top h1,.top p{text-shadow:0 2px 14px rgba(0,0,0,.85)}.top h1.glow{text-shadow:0 0 6px rgba(255,255,255,.55),0 0 24px rgba(255,255,255,.25),0 2px 18px rgba(0,0,0,.9)}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style>
 <section class="wrap top">
- <svg class="halo" viewBox="0 0 400 400" aria-hidden="true"><circle class="a" cx="200" cy="200" r="190"/><circle class="b" cx="200" cy="200" r="160"/></svg>
+ <div class="halo" id="sphere" aria-hidden="true"></div>
  <h1 class="glow rv">DETEKSI FOKUS</h1>
  <p class="rv">Kamera membaca wajah dan arah mata Anda. Kalau mata terlalu lama keluar dari layar, Pocus memberi pengingat.</p>
  <div class="chips rv"><span class="chip lg"><span class="sh"></span><i></i>Diproses di perangkat Anda</span><span class="chip lg"><span class="sh"></span><i></i>Tidak ada video yang diunggah</span></div>
@@ -108,6 +108,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px max(3vw,10px)
 .idle{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px}
 .running .idle{display:none}
 .idle svg{width:min(140px,30vw);filter:drop-shadow(0 0 12px rgba(255,180,58,.6))}
+.eye3d{width:min(200px,56vw);aspect-ratio:1;margin:-18px 0 -22px;cursor:pointer}.eye3d canvas{width:100%!important;height:100%!important;display:block}.eye3d.on+svg{display:none}
 .idle .pu{transform-box:fill-box;transform-origin:center;animation:look 4s ease-in-out infinite}
 @keyframes look{0%,20%{transform:none}30%,45%{transform:translateX(6px)}55%,70%{transform:translateX(-6px)}80%,100%{transform:none}}
 .idle p{margin:0;color:#c9cad0;max-width:40ch;font-size:15px}
@@ -129,6 +130,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px max(3vw,10px)
     <div class="pill lg" id="pill"><span class="sh"></span><i></i><span id="pillT">Fokus</span></div>
     <div class="tbar"><i id="tbar"></i></div>
     <div class="idle" id="idle">
+     <div class="eye3d" id="eye3d" aria-hidden="true"></div>
      <svg viewBox="0 0 34 34" fill="none" stroke="#ffd27a" stroke-width="1.6" aria-hidden="true"><path d="M3 17c4-7 9-10 14-10s10 3 14 10c-4 7-9 10-14 10S7 24 3 17z"/><circle class="pu" cx="17" cy="17" r="4.5" fill="#ffd27a" stroke="none"/></svg>
      <p id="idleT">Tekan <b>Mulai Sesi</b>, lalu izinkan kamera. Posisikan wajah di tengah layar.</p>
     </div>
@@ -243,6 +245,95 @@ dialog h2{font-size:22px;margin-bottom:6px}dialog p{color:var(--mute);margin:0 0
  <button class="btn w" id="sumClose" type="button" style="width:100%">Tutup</button>
 </dialog>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+{
+const T=window.THREE,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let gl=false;try{gl=!!T&&!!document.createElement('canvas').getContext('webgl')}catch(e){}
+if(gl){
+ const ADD=T.AdditiveBlending,rnd=(a,b)=>a+Math.random()*(b-a),small=Math.min(innerWidth,innerHeight)<700,Q=small?.6:1;
+ const dc=document.createElement('canvas');dc.width=dc.height=64;{const g=dc.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,250,235,1)');gr.addColorStop(.22,'rgba(255,205,120,.85)');gr.addColorStop(1,'rgba(255,150,30,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)}
+ const dot=new T.CanvasTexture(dc),GOLD=new T.Color(0xffb43a),PALE=new T.Color(0xfff0c8);
+ const sph=(r,th,ph)=>new T.Vector3(r*Math.sin(th)*Math.cos(ph),r*Math.cos(th),r*Math.sin(th)*Math.sin(ph));
+ const mk=(host,fov,z)=>{const el=document.getElementById(host);const r=new T.WebGLRenderer({antialias:!small,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,small?1.5:2));
+  el.appendChild(r.domElement);const sc=new T.Scene(),cam=new T.PerspectiveCamera(fov,1,.05,60);cam.position.z=z;
+  const fit=()=>{const w=el.clientWidth,h=el.clientHeight||w;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};new ResizeObserver(fit).observe(el);fit();
+  let vis=true;new IntersectionObserver(es=>vis=es[0].isIntersecting).observe(el);return {el,r,sc,cam,get vis(){return vis&&el.offsetParent!==null}}};
+ const mats=[];const lm=(op,c,set)=>{const m=new T.LineBasicMaterial({color:c||0xffb43a,transparent:true,opacity:op,blending:ADD,depthWrite:false});m.userData.base=op;(set||mats).push(m);return m};
+ const arc=(r,a0,a1,op,c,set)=>{const q=[];for(let i=0;i<=96;i++){const a=a0+(a1-a0)*i/96;q.push(new T.Vector3(Math.cos(a)*r,Math.sin(a)*r,0))}return new T.Line(new T.BufferGeometry().setFromPoints(q),lm(op,c,set))};
+
+ /* ---- 1. JARVIS sphere without the eye (title area) ---- */
+ const A=mk('sphere',36,5.4),holo=new T.Group();A.sc.add(holo);
+ const shell=(r,n,size,op)=>{const p=[],c=[];for(let i=0;i<n;i++){const v=sph(r*rnd(.96,1.04),Math.acos(rnd(-1,1)),rnd(0,6.283));p.push(v.x,v.y,v.z);
+   const k=GOLD.clone().lerp(PALE,Math.random()**3).multiplyScalar(rnd(.35,1));c.push(k.r,k.g,k.b)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));
+  const m=new T.PointsMaterial({size,map:dot,vertexColors:true,transparent:true,opacity:op,blending:ADD,depthWrite:false});m.userData.base=op;mats.push(m);const o=new T.Points(g,m);holo.add(o);return o};
+ const s1=shell(1.55,2000*Q|0,.07,.9),s2=shell(1.2,1000*Q|0,.05,.6);
+ const frags=(r,n,op)=>{const p=[];for(let i=0;i<n;i++){let th=Math.acos(rnd(-.96,.96)),ph=rnd(0,6.283),a=sph(r,th,ph);const st=2+(Math.random()*7|0);
+   for(let k=0;k<st;k++){Math.random()<.6?ph+=rnd(.02,.1)*(Math.random()<.5?-1:1):th+=rnd(.02,.08)*(Math.random()<.5?-1:1);const b=sph(r,th,ph);p.push(a.x,a.y,a.z,b.x,b.y,b.z);a=b}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));const o=new T.LineSegments(g,lm(op));holo.add(o);return o};
+ const f1=frags(1.55,480*Q|0,.55),f2=frags(1.38,280*Q|0,.32),f3=frags(1.2,180*Q|0,.28);
+ {const p=[];for(let i=0;i<150;i++){const d=sph(1,Math.acos(rnd(-1,1)),rnd(0,6.283)),r0=rnd(1.45,1.6),r1=r0+rnd(.08,.45);p.push(d.x*r0,d.y*r0,d.z*r0,d.x*r1,d.y*r1,d.z*r1)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));holo.add(new T.LineSegments(g,lm(.4)))}
+ const rings=[[1.68,0,4.2,.75,.3,.2,.25],[1.78,1,2.8,.5,1.2,.4,-.18],[1.1,0,5.2,.45,.5,1.1,.35],[.98,2,5.6,.55,-.3,.6,-.4],[1.35,.4,3.5,.95,.95,-.5,.15],[1.5,3.6,5.9,.6,-.8,.2,.22]].map(d=>{
+  const g=new T.Group();g.add(arc(d[0],d[1],d[2],d[3],0xffc35a));g.rotation.set(d[4],d[5],0);g.userData.s=d[6];holo.add(g);return g});
+ const core=new T.Sprite(new T.SpriteMaterial({map:dot,color:0xffa52a,transparent:true,opacity:.35,blending:ADD,depthWrite:false}));core.scale.set(1.6,1.6,1);holo.add(core);
+ document.getElementById('sphere').classList.add('on');
+
+ /* ---- 2. the eye from inside JARVIS (camera idle panel) ---- */
+ const B=mk('eye3d',36,4.3),emats=[],eye=new T.Group();B.sc.add(eye);
+ const glow=new T.Sprite(new T.SpriteMaterial({map:dot,color:0xffa52a,transparent:true,opacity:.55,blending:ADD,depthWrite:false}));glow.scale.set(1.7,1.7,1);eye.add(glow);
+ const iris=new T.Group();eye.add(iris);
+ {const p=[];for(let i=0;i<220;i++){const a=i/220*6.283+rnd(-.01,.01),r0=rnd(.16,.22),r1=rnd(.36,.52);p.push(Math.cos(a)*r0,Math.sin(a)*r0,0,Math.cos(a)*r1,Math.sin(a)*r1,0)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));iris.add(new T.LineSegments(g,lm(.55,0xffc860,emats)))}
+ [[.55,.9],[.5,.35],[.2,.8],[.28,.3]].forEach(([r,o])=>iris.add(arc(r,0,6.29,o,0xffd27a,emats)));
+ for(let i=0;i<3;i++){const a=arc(.64+i*.06,i,i+rnd(1.5,3),.6,0xffc35a,emats);a.userData.spin=(i%2?-1:1)*rnd(.4,.9);iris.add(a)}
+ const pupil=new T.Sprite(new T.SpriteMaterial({map:dot,color:0xfff2d0,transparent:true,opacity:.95,blending:ADD,depthWrite:false}));pupil.scale.set(.42,.42,1);iris.add(pupil);
+ const lids=new T.Group();eye.add(lids);
+ {const lid=s=>{const q=[];for(let i=0;i<=80;i++){const t=i/80*2-1;q.push(new T.Vector3(t*1.05,s*.5*(1-t*t)**1.1,0))}return new T.Line(new T.BufferGeometry().setFromPoints(q),lm(.9,0xffc35a,emats))};lids.add(lid(1),lid(-1))}
+ const host=document.getElementById('eye3d');host.classList.add('on');
+ let tx=0,ty=0,cx=0,cy=0,blink=0,nextBlink=2.5,pulse=0,idle=99;
+ addEventListener('pointermove',e=>{const r=host.getBoundingClientRect();if(!r.width)return;tx=Math.max(-.6,Math.min(.6,(e.clientX-(r.left+r.width/2))/innerWidth*1.6));ty=Math.max(-.5,Math.min(.5,(e.clientY-(r.top+r.height/2))/innerHeight*1.6));idle=0},{passive:true});
+ host.addEventListener('click',()=>{blink=1;pulse=1});
+
+ /* ---- use our 3D file (model/pocus_mata_hologram.glb): sphere parts on top, eye parts in the camera panel ---- */
+ let glbSpin=null;
+ if(T.GLTFLoader)new T.GLTFLoader().load('model/pocus_mata_hologram.glb',g=>{
+  const prep=(root,keep,k)=>{root.traverse(o=>{if(o.isMesh){o.visible=keep.includes(o.name);const m=o.material;m.toneMapped=false;m.color&&m.color.set(0x000000);m.metalness=0;m.roughness=1;m.emissiveIntensity=k;m.transparent=true;m.depthWrite=false;m.blending=ADD}});return root};
+  const names=['Partikel','Sirkuit','Cincin','Iris','Pupil','Kelopak'],found=[];g.scene.traverse(o=>{if(o.isMesh)found.push(o.name)});
+  if(!names.every(n=>found.includes(n)))return;                       // unexpected file: keep the drawn version
+  // top: the sphere without its eye
+  const top=prep(g.scene.clone(true),['Partikel','Sirkuit','Cincin'],.42);
+  holo.children.slice().forEach(c=>{if(c!==core)c.visible=false});holo.add(top);glbSpin=top.getObjectByName('Cincin');
+  // camera panel: only the eye
+  const e=prep(g.scene.clone(true),['Iris','Pupil','Kelopak'],.5);
+  [...iris.children].forEach(c=>{if(c!==pupil)c.visible=false});pupil.visible=false;lids.children.forEach(c=>c.visible=false);
+  const ir=e.getObjectByName('Iris'),pu=e.getObjectByName('Pupil'),kl=e.getObjectByName('Kelopak');
+  [ir,pu].forEach(o=>{o.position.z-=.3;iris.add(o)});kl.position.z-=.25;lids.add(kl);
+  const pglow=new T.Sprite(new T.SpriteMaterial({map:dot,color:0xfff2d0,transparent:true,opacity:.8,blending:ADD,depthWrite:false}));pglow.scale.set(.45,.45,1);pglow.material.opacity=.6;iris.add(pglow);
+ },undefined,err=>console.warn('file 3D tidak termuat, memakai versi kode',err));
+
+ /* ---- shared loop: each canvas draws only while it is on screen; slower while a session runs ---- */
+ const camCard=document.querySelector('.cam');let last=performance.now(),acc=0;
+ (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+  const busy=camCard&&camCard.classList.contains('running');acc+=dt;if(busy&&acc<1/15)return;const step=busy?acc:dt;acc=0;
+  if(A.vis){holo.rotation.y=(reduce?0:t*.12)+cx*.3;holo.rotation.x=cy*.2;s2.rotation.y=f2.rotation.y=reduce?0:-t*.2;f3.rotation.x=reduce?0:t*.15;
+   if(!reduce){rings.forEach(g=>g.rotation.z+=g.userData.s*step);if(glbSpin)glbSpin.rotation.y+=.18*step}
+   mats.forEach(m=>m.opacity=m.userData.base*(reduce?1:.82+.18*Math.sin(t*(3+m.id%5)+m.id)));core.material.opacity=.3+.1*Math.sin(t*1.7);A.r.render(A.sc,A.cam)}
+  if(B.vis){idle+=step;if(idle>2.5){if(Math.random()<step*.9){tx=rnd(-.45,.45);ty=rnd(-.25,.25)}}
+   const k=reduce?1:1-Math.pow(.002,step);cx+=(tx-cx)*k;cy+=(ty-cy)*k;
+   iris.position.set(cx*.45,-cy*.32,.3);lids.position.set(cx*.12,-cy*.08,.25);eye.rotation.y=cx*.25;eye.rotation.x=cy*.2;
+   iris.children.forEach(c=>{if(c.userData.spin&&!reduce)c.rotation.z+=c.userData.spin*step});
+   nextBlink-=step;if(nextBlink<0&&!reduce){blink=1;nextBlink=2.5+Math.random()*3.5}
+   let o=1;if(blink>0){blink-=step*6;o=1-.95*Math.sin(Math.max(0,blink)*Math.PI)}iris.scale.set(1,o,1);lids.scale.set(1,o,1);
+   pulse=Math.max(0,pulse-step*1.5);glow.material.opacity=.3+pulse*.4+.04*Math.sin(t*2);pupil.scale.setScalar(.42*(1+Math.sin(t*1.6)*.06+pulse*.8));
+   emats.forEach(m=>m.opacity=m.userData.base*(reduce?1:.85+.15*Math.sin(t*(3+m.id%5)+m.id)));B.r.render(B.sc,B.cam)}
+ })(last);
+}
+}
+</script>
 <script type="module">
 {
 const $=s=>document.querySelector(s);
