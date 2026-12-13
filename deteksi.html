@@ -260,22 +260,26 @@ function focusStatus(labels,focus=FOCUS_LABEL){
   return 'Distraksi';
 }
 
-/* ---------- MultiTaskEyeNet (gaze head) from dataset_arahmata(2).pt, BatchNorm folded into conv ---------- */
+/* ---------- MultiTaskEyeNet from dataset_arahmata(2).pt — bobot dipakai apa adanya (Conv -> BatchNorm -> ReLU) ---------- */
 let net=null;
 async function loadNet(){
   const buf=await (await fetch('model/pocus_gaze.bin')).arrayBuffer();
   const n=new DataView(buf).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));
-  const all=new Float32Array(buf.slice(4+n));let off=0;
-  const t=head.shapes.map(sh=>{const len=sh.reduce((a,b)=>a*b,1),a=all.subarray(off,off+len);off+=len;return a});
-  return {classes:head.classes,size:head.img,c1:[t[0],t[1],32],c2:[t[2],t[3],64],c3:[t[4],t[5],128],fc1:[t[6],t[7]],fc2:[t[8],t[9]]};
+  const all=new Float32Array(buf.slice(4+n));let off=0;const T={};
+  for(const [name,sh] of head.tensors){const len=sh.reduce((a,b)=>a*b,1);T[name]=all.subarray(off,off+len);off+=len}
+  const eps=head.bn_eps,blk=(c,b,O)=>[T[`backbone.${c}.weight`],T[`backbone.${c}.bias`],O,
+    {g:T[`backbone.${b}.weight`],be:T[`backbone.${b}.bias`],m:T[`backbone.${b}.running_mean`],v:T[`backbone.${b}.running_var`],eps}];
+  return {classes:head.classes,size:head.img,c1:blk(0,1,32),c2:blk(4,5,64),c3:blk(8,9,128),
+    fc1:[T['head_gaze.0.weight'],T['head_gaze.0.bias']],fc2:[T['head_gaze.3.weight'],T['head_gaze.3.bias']]};
 }
-function convRelu(x,C,H,W,[w,b,O]){  // 3x3, stride 2, padding 1, then ReLU
+function convRelu(x,C,H,W,[w,b,O,bn]){  // Conv2d 3x3 stride 2 padding 1 -> BatchNorm2d (eval) -> ReLU
   const Ho=((H-1)>>1)+1,Wo=((W-1)>>1)+1,out=new Float32Array(O*Ho*Wo);
-  for(let o=0;o<O;o++)for(let oy=0;oy<Ho;oy++)for(let ox=0;ox<Wo;ox++){let s=b[o];
+  for(let o=0;o<O;o++){const sd=Math.sqrt(bn.v[o]+bn.eps),g=bn.g[o],be=bn.be[o],mu=bn.m[o];
+  for(let oy=0;oy<Ho;oy++)for(let ox=0;ox<Wo;ox++){let s=b[o];
     for(let c=0;c<C;c++){const wb=(o*C+c)*9,xb=c*H*W;
       for(let ky=0;ky<3;ky++){const iy=oy*2-1+ky;if(iy<0||iy>=H)continue;const r=xb+iy*W;
         for(let kx=0;kx<3;kx++){const ix=ox*2-1+kx;if(ix<0||ix>=W)continue;s+=x[r+ix]*w[wb+ky*3+kx]}}}
-    out[(o*Ho+oy)*Wo+ox]=s>0?s:0}
+    s=(s-mu)/sd*g+be;out[(o*Ho+oy)*Wo+ox]=s>0?s:0}}
   return [out,O,Ho,Wo];
 }
 function pool2([x,C,H,W]){const Ho=H>>1,Wo=W>>1,o=new Float32Array(C*Ho*Wo);
