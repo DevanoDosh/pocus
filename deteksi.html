@@ -24,7 +24,7 @@ a{color:inherit}
 .glow{color:#fff;text-shadow:0 0 6px rgba(255,255,255,.55),0 0 24px rgba(255,255,255,.25),0 0 60px rgba(255,200,120,.18)}
 .btn{position:relative;overflow:hidden;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;font:600 15px Inter,sans-serif;text-decoration:none;cursor:pointer;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;transition:transform .3s ease-out,box-shadow .3s,background .3s,opacity .3s}
 .btn.w{background:#fff;color:#08080a;border-color:#fff;box-shadow:0 0 18px rgba(255,255,255,.35)}.btn.w:hover{box-shadow:0 0 34px rgba(255,255,255,.6);transform:translateY(-2px)}
-.btn:active{transform:scale(.95)!important}.btn[disabled]{opacity:.4;pointer-events:none}
+.btn:active{transform:scale(.95)!important}.btn[disabled]{opacity:.4;pointer-events:none}.btn[hidden]{display:none}
 .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .lg{position:relative;isolation:isolate;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 42%,rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.14);
  box-shadow:inset 0 1px 1px rgba(255,255,255,.42),inset 0 -1px 1px rgba(255,255,255,.08),inset 0 0 24px rgba(255,255,255,.04),0 12px 32px -10px rgba(0,0,0,.7)}
@@ -171,15 +171,8 @@ h3.t{font-size:15px;letter-spacing:.06em;margin-bottom:14px;color:#e9e9ec}
    <section class="card lg blur rv" aria-label="Status">
     <span class="sh"></span>
     <div class="status">
-     <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bgc" cx="60" cy="60" r="54"/><circle class="fg" id="ring" cx="60" cy="60" r="54"/></svg><b><span id="tval">0.0s</span><small id="tmax">dari 5.0s</small></b></div>
+     <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bgc" cx="60" cy="60" r="54"/><circle class="fg" id="ring" cx="60" cy="60" r="54"/></svg><b><span id="tval">0.0s</span><small id="tmax">dari 1.0s</small></b></div>
      <div><div class="st-lab">Status</div><div class="st-big idle2" id="stBig" role="status" aria-live="polite">SIAP</div><div class="st-sub" id="stSub">Belum ada sesi berjalan.</div></div>
-    </div>
-    <div class="eyes">
-     <div class="eye lg"><span class="sh"></span><span>Wajah</span><b id="faceL">—</b></div>
-     <div class="eye lg"><span class="sh"></span><span>Mata terdeteksi</span><b id="eyeN">—</b></div>
-     <div class="eye lg"><span class="sh"></span><span>Mata kanan</span><b id="eyeR">—</b></div>
-     <div class="eye lg"><span class="sh"></span><span>Mata kiri</span><b id="eyeLft">—</b></div>
-     <div class="eye lg" style="grid-column:1/-1"><span class="sh"></span><span>Model arah mata</span><b id="modelL" style="font-size:14px">—</b></div>
     </div>
    </section>
    <section class="card lg blur rv" aria-label="Statistik sesi">
@@ -216,11 +209,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <span class="sh"></span>
   <h3 class="t">PENGATURAN</h3>
   <div class="set">
-   <div class="fld"><label for="thr">Batas distraksi <b id="thrV">5.0 s</b></label><input id="thr" type="range" min="1" max="30" step="0.5" value="5"></div>
+   <div class="fld"><label for="thr">Batas distraksi <b id="thrV">1.0 s</b></label><input id="thr" type="range" min="0.5" max="30" step="0.5" value="1"></div>
    <div class="fld"><label for="cool">Jeda antar pengingat <b id="coolV">5.0 s</b></label><input id="cool" type="range" min="1" max="60" step="0.5" value="5"></div>
    <div class="fld"><label class="tog"><input id="snd" type="checkbox" checked><i></i>Bunyi pengingat</label></div>
   </div>
-  <p class="note" style="margin:14px 0 0">Nilai 5 detik mengikuti <code>focus.py</code> dan masih sementara, belum dari rujukan jurnal. Arah mata dibaca oleh model <code>dataset_arahmata(2)</code>; mata dianggap fokus saat labelnya <b>Stop</b>, sama seperti <code>focus.py</code>.</p>
+  <p class="note" style="margin:14px 0 0">Batas distraksi 1 detik dan jeda pengingat 5 detik mengikuti arahan tim. Status ditentukan oleh model <code>dataset_arahmata(2)</code> dengan logika yang sama seperti <code>focus.py</code>.</p>
  </section>
 </main>
 
@@ -346,7 +339,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ---------- same rules as focus.py ---------- */
 let GAZE_CLASSES=['Center','Left','Right','Up','Stop'];   // gaze_classes di focus.py
 let FOCUS_LABEL='Stop';            // focus_label di focus.py (dipakai saat model kalian aktif)
-let BATAS=5.0, COOLDOWN=5.0;      // batas_distraction & notif_cooldown
+let BATAS=1.0, COOLDOWN=5.0;      // batas_distraction (1 detik, arahan tim) & notif_cooldown
 
 // focus_status(): 2 mata -> fokus kalau salah satu fokus; 1 mata -> mata itu; 0 mata -> distraksi
 function focusStatus(labels,focus=FOCUS_LABEL){
@@ -420,25 +413,21 @@ function classify(r){
   return 'Center';
 }
 // head turned too far = not a frontal face (like the Haar frontal-face detector)
-function frontal(lm){const n=lm[1],l=lm[234],r=lm[454];const k=(n.x-l.x)/Math.max(1e-6,r.x-l.x);return k>.28&&k<.72}
 function faceBox(lm){let x0=1,y0=1,x1=0,y1=0;for(const p of lm){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}return [x0,y0,x1,y1]}
 
 // smooth each eye's label over the last frames so it doesn't flicker
-const hist={R:[],L:[]},lastLab={R:null,L:null};let doNet=true,netT=0;
-function vote(k,lab){const h=hist[k];h.push(lab);if(h.length>6)h.shift();const c={};h.forEach(x=>c[x]=(c[x]||0)+1);return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]}
 
 function analyse(res){
   const lm=res&&res.faceLandmarks&&res.faceLandmarks[0];
-  if(!lm||lm.length<478||!frontal(lm)){hist.R=[];hist.L=[];return {face:null,eyes:[]}}
+  if(!lm||lm.length<478)return {face:null,eyes:[]};
   const eyes=[];
   const vw=vid.videoWidth,vh=vid.videoHeight;
   for(const k of ['R','L']){const r=readEye(lm,EYES[k]);
-    if(r.open<.17){hist[k]=[];continue}                 // closed eye: not detected, like the Haar eye cascade
     let label;
     if(net&&vw){const sq=eyeSquare(lm,EYES[k],vw,vh);r.box=[sq[0]/vw,sq[1]/vh,(sq[0]+sq[2])/vw,(sq[1]+sq[2])/vh];
-      if(doNet||!lastLab[k])lastLab[k]=predictEye(sq);label=lastLab[k]}
+      label=predictEye(sq)}
     else label=classify(r);
-    eyes.push({k,label:vote(k,label),r})}
+    eyes.push({k,label,r})}
   return {face:faceBox(lm),eyes,lm};
 }
 window.__pocus={focusStatus,classify,readEye,EYES,analyse,setBase:b=>base=b};
@@ -453,8 +442,8 @@ const fmt=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padSta
 const thr=$('#thr'),cool=$('#cool'),snd=$('#snd');
 const paint=el=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');
 const syncSet=()=>{BATAS=+thr.value;COOLDOWN=+cool.value;$('#thrV').textContent=BATAS.toFixed(1)+' s';$('#coolV').textContent=COOLDOWN.toFixed(1)+' s';$('#tmax').textContent='dari '+BATAS.toFixed(1)+'s';paint(thr);paint(cool);
-  try{localStorage.setItem('pocus_set',JSON.stringify({b:BATAS,c:COOLDOWN,s:snd.checked}))}catch(e){}};
-try{const s=JSON.parse(localStorage.getItem('pocus_set')||'null');if(s){thr.value=s.b;cool.value=s.c;snd.checked=s.s}}catch(e){}
+  try{localStorage.setItem('pocus_set2',JSON.stringify({b:BATAS,c:COOLDOWN,s:snd.checked}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem('pocus_set2')||'null');if(s){thr.value=s.b;cool.value=s.c;snd.checked=s.s}}catch(e){}
 [thr,cool,snd].forEach(el=>el.addEventListener('input',syncSet));syncSet();
 
 /* notification: beep + vibrate, with cooldown (notification() in focus.py) */
@@ -489,7 +478,7 @@ async function start(){
     vid.srcObject=stream;await vid.play();
     if(!landmarker)landmarker=await loadModel();
     if(!net){try{net=await loadNet();GAZE_CLASSES=net.classes;FOCUS_LABEL='Stop'}catch(e){console.warn('model tim gagal dimuat, pakai pembacaan iris',e);net=null;FOCUS_LABEL='Center'}}
-    $('#modelL').textContent=net?'Model tim: dataset_arahmata(2)':'Cadangan: posisi iris';calB.hidden=!!net;
+    calB.hidden=!!net;
   }catch(e){
     console.warn(e);stopCam();startB.disabled=false;
     idleT.innerHTML=e&&e.name==='NotAllowedError'?'<span class="err">Izin kamera ditolak. Izinkan kamera di pengaturan browser, lalu coba lagi.</span>'
@@ -525,11 +514,10 @@ function loop(now){
   const dt=Math.min(.25,(now-lastT)/1000);lastT=now;
   if(vid.readyState<2||vid.currentTime===lastVT)return;lastVT=vid.currentTime;
   let res=null;try{res=landmarker.detectForVideo(vid,now)}catch(e){return}
-  doNet=now-netT>66;if(doNet)netT=now;
   const a=analyse(res);
   // calibration: average the iris position while the user looks at the centre
   if(calib&&a.eyes.length){a.eyes.forEach(e=>{calib.hs.push(e.r.h);calib.vs.push(e.r.v)});
-    if(now-calib.t0>2000&&calib.hs.length>10){const m=x=>x.reduce((p,q)=>p+q,0)/x.length;base={h:m(calib.hs),v:m(calib.vs)};calib=null;calB.disabled=false;hist.R=[];hist.L=[]}}
+    if(now-calib.t0>2000&&calib.hs.length>10){const m=x=>x.reduce((p,q)=>p+q,0)/x.length;base={h:m(calib.hs),v:m(calib.vs)};calib=null;calB.disabled=false}}
   const labels=a.eyes.map(e=>e.label);
   const focused=focusStatus(labels)==='Fokus';
   let waktu=0;
@@ -552,10 +540,8 @@ function draw(a){
     const bx=X(x0),by=Y(y0),bw=X(x1)-bx,bh=Y(y1)-by,c=Math.min(bw,bh)*.18;ctx.beginPath();
     [[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]].forEach(([x,y,sx,sy])=>{ctx.moveTo(x+sx*c,y);ctx.lineTo(x,y);ctx.lineTo(x,y+sy*c)});ctx.stroke()}
   ctx.shadowBlur=8;
-  for(const e of a.eyes){const[x0,y0,x1,y1]=e.r.box,on=e.label===FOCUS_LABEL;ctx.strokeStyle=on?'#46d483':'#ff5a3c';ctx.shadowColor=ctx.strokeStyle;ctx.lineWidth=1.6;
-    ctx.strokeRect(X(x0),Y(y0),X(x1)-X(x0),Y(y1)-Y(y0));
-    // canvas is mirrored with CSS; flip the text back so it reads normally
-    ctx.save();ctx.translate(X(x0)+ (X(x1)-X(x0)),Y(y0)-6);ctx.scale(-1,1);ctx.font='600 12px Inter,sans-serif';ctx.fillStyle=ctx.strokeStyle;ctx.fillText(e.label,0,0);ctx.restore()}
+  for(const e of a.eyes){const[x0,y0,x1,y1]=e.r.box;ctx.strokeStyle='#46d483';ctx.shadowColor=ctx.strokeStyle;ctx.lineWidth=1.6;
+    ctx.strokeRect(X(x0),Y(y0),X(x1)-X(x0),Y(y1)-Y(y0))}
   ctx.shadowBlur=0;
 }
 
@@ -567,11 +553,6 @@ function ui(a,waktu){
   const k=Math.min(1,waktu/BATAS);tbar.style.width=(k*100)+'%';
   ring.style.strokeDashoffset=C*(1-k);ring.style.stroke=bad?'var(--bad)':k>0?'var(--gold)':'var(--ok)';$('#tval').textContent=waktu.toFixed(1)+'s';
   if(!calib)setBig(bad?'DISTRAKSI':'FOKUS',bad?'bad':'',bad?'Mata terlalu lama keluar dari layar.':!a.face?'Wajah belum terdeteksi…':waktu>0?'Mata keluar dari layar, timer berjalan…':'Mata tertuju ke layar.');
-  $('#faceL').textContent=a.face?'Terdeteksi':'Tidak ada';$('#faceL').className=a.face?'on':'off';
-  $('#eyeN').textContent=a.eyes.length;
-  const lab=k2=>{const e=a.eyes.find(x=>x.k===k2);return e?e.label:'—'};
-  // R = subject's right eye
-  [['#eyeR','R'],['#eyeLft','L']].forEach(([id,k2])=>{const t=lab(k2),el=$(id);el.textContent=t;el.className=t===FOCUS_LABEL?'on':t==='—'?'':'off'});
   $('#sDur').textContent=fmt(S.dur);$('#sFoc').textContent=fmt(S.foc);$('#sDis').textContent=fmt(S.dis);$('#sEv').textContent=S.ev;
   const pct=S.dur>0?S.foc/S.dur*100:0;$('#sPct').textContent=Math.round(pct)+'%';$('#sBar').style.width=pct+'%';
 }
