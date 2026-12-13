@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocus — Deteksi Fokus</title>
+<meta name="claude:search" content="Halaman deteksi fokus Pocus: kamera membaca wajah dan arah mata langsung di browser, lalu menandai fokus atau distraksi setelah ambang waktu tertentu dengan bunyi pengingat. Tampilan gelap sinematik dengan aksen emas, judul menyala dan panel liquid glass berisi status, timer melingkar, label mata, statistik sesi dan pengaturan, mirip dashboard pelacak fokus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sama dengan halaman awal Pocus — sinematik, tenang, gelap dengan cahaya emas.
+   IDEA: masuk ke dalam mata hologram; di sini mata itu bekerja membaca wajah dan mata pengguna.
+   PICTURE: panel kamera besar dengan kotak wajah/mata dan HUD emas, di sampingnya cincin timer distraksi.
+   COLOUR and TYPE: hitam, putih menyala, emas hologram; hijau untuk fokus, merah untuk distraksi; Orbitron + Inter.
+   LAYOUT: judul, lalu kamera kiri + panel status kanan, statistik dan pengaturan di bawahnya. */
+:root{color-scheme:dark;--bg:#050506;--line:#22242a;--ink:#f2f2f3;--mute:#9a9ca3;--gold:#ffb43a;--gold2:#ffd27a;--ok:#46d483;--bad:#ff5a3c}
+*{box-sizing:border-box;min-width:0}
+html{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Orbitron,Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.glow{color:#fff;text-shadow:0 0 6px rgba(255,255,255,.55),0 0 24px rgba(255,255,255,.25),0 0 60px rgba(255,200,120,.18)}
+.btn{position:relative;overflow:hidden;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;font:600 15px Inter,sans-serif;text-decoration:none;cursor:pointer;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;transition:transform .3s ease-out,box-shadow .3s,background .3s,opacity .3s}
+.btn.w{background:#fff;color:#08080a;border-color:#fff;box-shadow:0 0 18px rgba(255,255,255,.35)}.btn.w:hover{box-shadow:0 0 34px rgba(255,255,255,.6);transform:translateY(-2px)}
+.btn:active{transform:scale(.95)!important}.btn[disabled]{opacity:.4;pointer-events:none}
+.btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.lg{position:relative;isolation:isolate;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 42%,rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.14);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.42),inset 0 -1px 1px rgba(255,255,255,.08),inset 0 0 24px rgba(255,255,255,.04),0 12px 32px -10px rgba(0,0,0,.7)}
+.lg.blur{-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%)}
+.lg>.sh{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;overflow:hidden}
+.lg>.sh::before{content:"";position:absolute;inset:0;background:radial-gradient(260px circle at var(--mx,25%) var(--my,0%),rgba(255,255,255,.18),transparent 62%);opacity:.75;transition:opacity .4s}
+.lg>.sh::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,0) 32%,rgba(255,255,255,0) 68%,rgba(255,205,130,.45));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.lg:hover>.sh::before{opacity:1}
+.lg.press{animation:jelly .5s cubic-bezier(.3,1.5,.5,1)}@keyframes jelly{30%{transform:scale(1.04,.95)}60%{transform:scale(.98,1.02)}100%{transform:none}}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}.rv.in{opacity:1;transform:none}
+.note{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}#iris{display:none}}
+</style>
+</head>
+<body>
+
+<style>
+/* entering through the eye: a black screen whose iris opens */
+#iris{position:fixed;inset:0;z-index:100;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0,transparent var(--r,0px),#000 calc(var(--r,0px) + 1px));animation:open 1.3s cubic-bezier(.7,0,.2,1) .15s forwards}
+#iris::before{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#fff6dc;box-shadow:0 0 30px 10px rgba(255,180,58,.8);animation:spark .6s ease-out forwards}
+@property --r{syntax:"<length>";inherits:false;initial-value:0px}
+@keyframes open{to{--r:150vmax;visibility:hidden}}@keyframes spark{to{transform:scale(6);opacity:0}}
+.bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(45% 40% at 15% 20%,rgba(255,180,58,.12),transparent 70%),radial-gradient(40% 45% at 85% 80%,rgba(255,140,40,.1),transparent 70%),radial-gradient(35% 30% at 60% 45%,rgba(120,150,255,.06),transparent 70%)}
+header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px max(3vw,10px) 0;pointer-events:none}
+.navpill{pointer-events:auto;display:flex;align-items:center;gap:20px;min-height:58px;max-width:1120px;margin:0 auto;padding:0 8px 0 20px;border-radius:999px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 16px Orbitron,sans-serif;letter-spacing:.04em}
+.logo svg{filter:drop-shadow(0 0 6px rgba(255,255,255,.6))}
+.navpill .sp{margin-left:auto}
+.back{font-size:14px;color:#d8d9dc;text-decoration:none;padding:10px 12px;border-radius:999px;transition:background .2s,color .2s}.back:hover{background:rgba(255,255,255,.08);color:#fff}
+@media(max-width:560px){.back span{display:none}}
+</style>
+<div id="iris" aria-hidden="true"></div>
+<div class="bgfx" aria-hidden="true"></div>
+<header>
+ <nav class="navpill lg blur" aria-label="Navigasi"><span class="sh"></span>
+  <a class="logo" href="index.html"><svg width="24" height="24" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M3 17c4-7 9-10 14-10s10 3 14 10c-4 7-9 10-14 10S7 24 3 17z"/><circle cx="17" cy="17" r="4.5" fill="#fff"/></svg>POCUS</a>
+  <a class="back sp" href="index.html">← <span>Kembali ke </span>Beranda</a>
+ </nav>
+</header>
+
+<style>
+.top{padding:clamp(108px,14vh,150px) 0 28px;text-align:center;position:relative}
+.top h1{font-size:clamp(34px,7vw,84px);letter-spacing:.04em}
+.top p{color:#c9cad0;max-width:56ch;margin:14px auto 0}
+.chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#d6d7db;padding:7px 14px;border-radius:999px}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.halo{position:absolute;left:50%;top:58%;width:min(560px,90vw);aspect-ratio:1;transform:translate(-50%,-50%);z-index:-1;opacity:.55;pointer-events:none}
+.halo circle{fill:none;stroke:var(--gold);transform-origin:50% 50%}
+.halo .a{stroke-dasharray:2 10;animation:spin 40s linear infinite}.halo .b{opacity:.35;stroke-dasharray:120 40;animation:spin 25s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<section class="wrap top">
+ <svg class="halo" viewBox="0 0 400 400" aria-hidden="true"><circle class="a" cx="200" cy="200" r="190"/><circle class="b" cx="200" cy="200" r="160"/></svg>
+ <h1 class="glow rv">DETEKSI FOKUS</h1>
+ <p class="rv">Kamera membaca wajah dan arah mata Anda. Kalau mata terlalu lama keluar dari layar, Pocus memberi pengingat.</p>
+ <div class="chips rv"><span class="chip lg"><span class="sh"></span><i></i>Diproses di perangkat Anda</span><span class="chip lg"><span class="sh"></span><i></i>Tidak ada video yang diunggah</span></div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;align-items:start}
+.card{border-radius:24px;padding:20px}
+.cam{padding:12px}
+.stage{position:relative;aspect-ratio:16/10;border-radius:16px;overflow:hidden;background:radial-gradient(70% 70% at 50% 45%,#141620,#06070a 75%)}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.stage video{opacity:0;transition:opacity .6s}.running .stage video{opacity:1}
+.corner{position:absolute;width:34px;height:34px;border-color:var(--gold);border-style:solid;opacity:.85;z-index:3;transition:border-color .3s}
+.c1{left:14px;top:14px;border-width:2px 0 0 2px;border-radius:10px 0 0 0}.c2{right:14px;top:14px;border-width:2px 2px 0 0;border-radius:0 10px 0 0}
+.c3{left:14px;bottom:14px;border-width:0 0 2px 2px;border-radius:0 0 0 10px}.c4{right:14px;bottom:14px;border-width:0 2px 2px 0;border-radius:0 0 10px 0}
+.dis .corner{border-color:var(--bad)}
+.scan{position:absolute;left:0;right:0;height:80px;top:-80px;z-index:2;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(255,180,58,.12),rgba(255,180,58,.35) 96%,transparent);opacity:0}
+.running .scan{opacity:1;animation:scan 3.4s linear infinite}@keyframes scan{to{top:100%}}
+.pill{position:absolute;left:16px;top:16px;z-index:4;display:none;align-items:center;gap:8px;font:600 13px Inter,sans-serif;padding:8px 14px;border-radius:999px}
+.running .pill{display:inline-flex}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.dis .pill i{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.tbar{position:absolute;left:16px;right:16px;bottom:16px;z-index:4;height:6px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;display:none}
+.running .tbar{display:block}.tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--bad));border-radius:6px}
+.flash{position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 120px rgba(255,60,40,.0);transition:box-shadow .3s}
+.dis .flash{box-shadow:inset 0 0 120px rgba(255,60,40,.45);animation:throb 1.2s ease-in-out infinite}@keyframes throb{50%{box-shadow:inset 0 0 60px rgba(255,60,40,.25)}}
+.idle{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px}
+.running .idle{display:none}
+.idle svg{width:min(140px,30vw);filter:drop-shadow(0 0 12px rgba(255,180,58,.6))}
+.idle .pu{transform-box:fill-box;transform-origin:center;animation:look 4s ease-in-out infinite}
+@keyframes look{0%,20%{transform:none}30%,45%{transform:translateX(6px)}55%,70%{transform:translateX(-6px)}80%,100%{transform:none}}
+.idle p{margin:0;color:#c9cad0;max-width:40ch;font-size:15px}
+.err{color:#ffb2a3!important}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;padding:14px 6px 4px}
+.ctrl .sp{flex:1}
+@media(max-width:940px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage{aspect-ratio:3/4}.ctrl .btn{flex:1 1 auto}.ctrl .sp{display:none}}
+</style>
+<main class="wrap">
+ <div class="grid">
+  <section class="card cam lg rv" aria-label="Kamera">
+   <span class="sh"></span>
+   <div class="stage" id="stage">
+    <video id="vid" playsinline muted></video>
+    <canvas id="ov"></canvas>
+    <div class="scan"></div><div class="flash"></div>
+    <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
+    <div class="pill lg" id="pill"><span class="sh"></span><i></i><span id="pillT">Fokus</span></div>
+    <div class="tbar"><i id="tbar"></i></div>
+    <div class="idle" id="idle">
+     <svg viewBox="0 0 34 34" fill="none" stroke="#ffd27a" stroke-width="1.6" aria-hidden="true"><path d="M3 17c4-7 9-10 14-10s10 3 14 10c-4 7-9 10-14 10S7 24 3 17z"/><circle class="pu" cx="17" cy="17" r="4.5" fill="#ffd27a" stroke="none"/></svg>
+     <p id="idleT">Tekan <b>Mulai Sesi</b>, lalu izinkan kamera. Posisikan wajah di tengah layar.</p>
+    </div>
+   </div>
+   <div class="ctrl">
+    <button class="btn w" id="startB" type="button">Mulai Sesi <span aria-hidden="true">→</span></button>
+    <button class="btn lg" id="calB" type="button" disabled><span class="sh"></span>Kalibrasi</button>
+    <span class="sp"></span>
+    <button class="btn lg" id="stopB" type="button" disabled><span class="sh"></span>Selesai</button>
+   </div>
+  </section>
+
+<style>
+.side{display:grid;gap:18px}
+.status{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+.ring{width:132px;height:132px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}.ring .bgc{stroke:rgba(255,255,255,.1)}.ring .fg{stroke:var(--ok);stroke-linecap:round;stroke-dasharray:339.3;stroke-dashoffset:339.3;transition:stroke .3s;filter:drop-shadow(0 0 6px currentColor)}
+.ring b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:800 22px Orbitron,sans-serif;font-variant-numeric:tabular-nums;line-height:1.1}
+.ring b small{display:block;font:500 11px Inter,sans-serif;color:var(--mute);margin-top:4px}
+.st-lab{font-size:13px;color:var(--mute)}
+.st-big{font:900 clamp(26px,3.4vw,34px) Orbitron,sans-serif;letter-spacing:.04em;color:var(--ok);text-shadow:0 0 18px rgba(70,212,131,.45);transition:color .3s,text-shadow .3s}
+.st-big.bad{color:var(--bad);text-shadow:0 0 18px rgba(255,90,60,.5)}.st-big.idle2{color:#d6d7db;text-shadow:none}
+.st-sub{font-size:14px;color:#c9cad0;margin-top:4px}
+.eyes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.eye{border-radius:14px;padding:12px 14px}
+.eye span{display:block;font-size:12px;color:var(--mute)}.eye b{font:700 17px Orbitron,sans-serif;letter-spacing:.03em}
+.eye b.on{color:var(--ok)}.eye b.off{color:var(--bad)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{border-radius:16px;padding:14px}
+.stat span{display:block;font-size:12px;color:var(--mute)}.stat b{font:800 22px Orbitron,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat.wide{grid-column:1/-1}
+.fbar{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}.fbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#a86a14,var(--gold));box-shadow:0 0 10px rgba(255,180,58,.6);transition:width .4s}
+h3.t{font-size:15px;letter-spacing:.06em;margin-bottom:14px;color:#e9e9ec}
+@media(max-width:420px){.status{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
+</style>
+  <div class="side">
+   <section class="card lg blur rv" aria-label="Status">
+    <span class="sh"></span>
+    <div class="status">
+     <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bgc" cx="60" cy="60" r="54"/><circle class="fg" id="ring" cx="60" cy="60" r="54"/></svg><b><span id="tval">0.0s</span><small id="tmax">dari 5.0s</small></b></div>
+     <div><div class="st-lab">Status</div><div class="st-big idle2" id="stBig" role="status" aria-live="polite">SIAP</div><div class="st-sub" id="stSub">Belum ada sesi berjalan.</div></div>
+    </div>
+    <div class="eyes">
+     <div class="eye lg"><span class="sh"></span><span>Wajah</span><b id="faceL">—</b></div>
+     <div class="eye lg"><span class="sh"></span><span>Mata terdeteksi</span><b id="eyeN">—</b></div>
+     <div class="eye lg"><span class="sh"></span><span>Mata kanan</span><b id="eyeR">—</b></div>
+     <div class="eye lg"><span class="sh"></span><span>Mata kiri</span><b id="eyeLft">—</b></div>
+    </div>
+   </section>
+   <section class="card lg blur rv" aria-label="Statistik sesi">
+    <span class="sh"></span>
+    <h3 class="t">SESI INI</h3>
+    <div class="stats">
+     <div class="stat lg"><span class="sh"></span><span>Durasi</span><b id="sDur">00:00</b></div>
+     <div class="stat lg"><span class="sh"></span><span>Kejadian distraksi</span><b id="sEv">0</b></div>
+     <div class="stat lg"><span class="sh"></span><span>Waktu fokus</span><b id="sFoc">00:00</b></div>
+     <div class="stat lg"><span class="sh"></span><span>Waktu distraksi</span><b id="sDis">00:00</b></div>
+     <div class="stat lg wide"><span class="sh"></span><span>Persentase fokus</span><b id="sPct">—</b><div class="fbar"><i id="sBar"></i></div></div>
+    </div>
+   </section>
+  </div>
+ </div>
+
+<style>
+.set{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:end}
+.fld label{display:flex;justify-content:space-between;font-size:14px;font-weight:500;margin-bottom:10px}.fld label b{font-family:Orbitron,sans-serif;color:var(--gold2);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;background:none;-webkit-appearance:none;appearance:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--gold) var(--p,20%),rgba(255,255,255,.14) 0)}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--gold) var(--p,20%),rgba(255,255,255,.14) 0)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;margin-top:-8px;background:#fff;box-shadow:0 0 12px rgba(255,180,58,.8)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 12px rgba(255,180,58,.8)}
+.tog{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-size:14px;font-weight:500}
+.tog input{position:absolute;opacity:0}
+.tog i{width:46px;height:26px;border-radius:26px;background:rgba(255,255,255,.15);position:relative;transition:background .3s;flex:none}
+.tog i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.tog input:checked+i{background:var(--gold)}.tog input:checked+i::after{transform:translateX(20px)}
+.tog input:focus-visible+i{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:760px){.set{grid-template-columns:minmax(0,1fr)}}
+</style>
+ <section class="card lg blur rv set-card" style="margin-top:18px" aria-label="Pengaturan">
+  <span class="sh"></span>
+  <h3 class="t">PENGATURAN</h3>
+  <div class="set">
+   <div class="fld"><label for="thr">Batas distraksi <b id="thrV">5.0 s</b></label><input id="thr" type="range" min="1" max="30" step="0.5" value="5"></div>
+   <div class="fld"><label for="cool">Jeda antar pengingat <b id="coolV">5.0 s</b></label><input id="cool" type="range" min="1" max="60" step="0.5" value="5"></div>
+   <div class="fld"><label class="tog"><input id="snd" type="checkbox" checked><i></i>Bunyi pengingat</label></div>
+  </div>
+  <p class="note" style="margin:14px 0 0">Nilai 5 detik mengikuti <code>focus.py</code> dan masih sementara, belum dari rujukan jurnal. Kalibrasi: tatap tengah layar 2 detik agar arah mata menyesuaikan wajah Anda.</p>
+ </section>
+</main>
+
+<style>
+footer{margin-top:60px;border-top:1px solid var(--line);padding:26px 0;font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:space-between}
+dialog{border:1px solid var(--line);border-radius:24px;background:rgba(16,17,21,.6);color:var(--ink);padding:clamp(22px,4vw,34px);width:min(460px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog[open]{animation:pop .4s cubic-bezier(.2,.7,.2,1)}@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}}
+dialog h2{font-size:22px;margin-bottom:6px}dialog p{color:var(--mute);margin:0 0 18px;font-size:14px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.sum div{border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.sum span{display:block;font-size:12px;color:var(--mute)}.sum b{font:800 20px Orbitron,sans-serif;white-space:nowrap}
+.sum .big{grid-column:1/-1;text-align:center}.sum .big b{font-size:40px;color:var(--gold2);text-shadow:0 0 20px rgba(255,180,58,.5)}
+</style>
+<footer><div class="wrap"><span class="logo" style="font-size:14px">POCUS</span><span>Deteksi berjalan di browser Anda. Tidak ada gambar yang disimpan.</span></div></footer>
+
+<dialog id="sumD" class="lg blur" aria-labelledby="sumT"><span class="sh"></span>
+ <h2 id="sumT" class="glow">Ringkasan Sesi</h2>
+ <p>Hasil ini belum tersimpan ke akun. Penyimpanan butuh backend yang tersambung ke database Pocus.</p>
+ <div class="sum" id="sumG"></div>
+ <button class="btn w" id="sumClose" type="button" style="width:100%">Tutup</button>
+</dialog>
+
+<script type="module">
+{
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- same rules as focus.py ---------- */
+const GAZE_CLASSES=['Center','Left','Right','Up','Down'];
+const FOCUS_LABEL='Center';       // focus.py memakai "Stop"; di versi web, menatap tengah = fokus
+let BATAS=5.0, COOLDOWN=5.0;      // batas_distraction & notif_cooldown
+
+// focus_status(): 2 mata -> fokus kalau salah satu fokus; 1 mata -> mata itu; 0 mata -> distraksi
+function focusStatus(labels,focus=FOCUS_LABEL){
+  if(labels.length>=2)return labels[0]===focus||labels[1]===focus?'Fokus':'Distraksi';
+  if(labels.length===1)return labels[0]===focus?'Fokus':'Distraksi';
+  return 'Distraksi';
+}
+
+/* ---------- eye reading from face landmarks (MediaPipe) ---------- */
+// subject's right eye (image left) and left eye (image right)
+const EYES={R:{a:33,b:133,top:159,bot:145,iris:468,ring:[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246]},
+            L:{a:362,b:263,top:386,bot:374,iris:473,ring:[362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398]}};
+let base={h:.5,v:.5};  // calibration baseline
+const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+function readEye(lm,e){
+  const A=lm[e.a],B=lm[e.b],T=lm[e.top],D=lm[e.bot],I=lm[e.iris];
+  const left=A.x<B.x?A:B,right=A.x<B.x?B:A;
+  const open=dist(T,D)/Math.max(1e-6,dist(A,B));                 // eye aspect ratio
+  const h=(I.x-left.x)/Math.max(1e-6,right.x-left.x);            // 0 = image-left corner, 1 = image-right
+  const v=(I.y-T.y)/Math.max(1e-6,D.y-T.y);                       // 0 = upper lid, 1 = lower lid
+  let x0=1,y0=1,x1=0,y1=0;for(const i of e.ring){const p=lm[i];x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}
+  const pw=(x1-x0)*.35,ph=(y1-y0)*.9;
+  return {open,h,v,box:[x0-pw,y0-ph,x1+pw,y1+ph]};
+}
+function classify(r){
+  const dh=r.h-base.h,dv=r.v-base.v;
+  if(dv<-.16)return 'Up';
+  if(dv>.2)return 'Down';
+  if(dh>.11)return 'Left';      // iris toward image-right = the user's own left
+  if(dh<-.11)return 'Right';
+  return 'Center';
+}
+// head turned too far = not a frontal face (like the Haar frontal-face detector)
+function frontal(lm){const n=lm[1],l=lm[234],r=lm[454];const k=(n.x-l.x)/Math.max(1e-6,r.x-l.x);return k>.28&&k<.72}
+function faceBox(lm){let x0=1,y0=1,x1=0,y1=0;for(const p of lm){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}return [x0,y0,x1,y1]}
+
+// smooth each eye's label over the last frames so it doesn't flicker
+const hist={R:[],L:[]};
+function vote(k,lab){const h=hist[k];h.push(lab);if(h.length>6)h.shift();const c={};h.forEach(x=>c[x]=(c[x]||0)+1);return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0]}
+
+function analyse(res){
+  const lm=res&&res.faceLandmarks&&res.faceLandmarks[0];
+  if(!lm||lm.length<478||!frontal(lm)){hist.R=[];hist.L=[];return {face:null,eyes:[]}}
+  const eyes=[];
+  for(const k of ['R','L']){const r=readEye(lm,EYES[k]);
+    if(r.open<.17){hist[k]=[];continue}                 // closed eye: not detected, like the Haar eye cascade
+    eyes.push({k,label:vote(k,classify(r)),r})}
+  return {face:faceBox(lm),eyes,lm};
+}
+window.__pocus={focusStatus,classify,readEye,EYES,analyse,setBase:b=>base=b};
+
+/* ---------- UI refs ---------- */
+const vid=$('#vid'),ov=$('#ov'),ctx=ov.getContext('2d'),stage=$('#stage'),cam=stage.closest('.cam');
+const startB=$('#startB'),stopB=$('#stopB'),calB=$('#calB'),idleT=$('#idleT');
+const ring=$('#ring'),C=2*Math.PI*54;
+const fmt=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+
+/* settings */
+const thr=$('#thr'),cool=$('#cool'),snd=$('#snd');
+const paint=el=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');
+const syncSet=()=>{BATAS=+thr.value;COOLDOWN=+cool.value;$('#thrV').textContent=BATAS.toFixed(1)+' s';$('#coolV').textContent=COOLDOWN.toFixed(1)+' s';$('#tmax').textContent='dari '+BATAS.toFixed(1)+'s';paint(thr);paint(cool);
+  try{localStorage.setItem('pocus_set',JSON.stringify({b:BATAS,c:COOLDOWN,s:snd.checked}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem('pocus_set')||'null');if(s){thr.value=s.b;cool.value=s.c;snd.checked=s.s}}catch(e){}
+[thr,cool,snd].forEach(el=>el.addEventListener('input',syncSet));syncSet();
+
+/* notification: beep + vibrate, with cooldown (notification() in focus.py) */
+let actx=null,lastNotif=-1e9;
+function notify(now){
+  if(now-lastNotif<COOLDOWN*1000)return;lastNotif=now;
+  if(snd.checked){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();
+    o.type='sine';o.frequency.setValueAtTime(880,actx.currentTime);o.frequency.setValueAtTime(660,actx.currentTime+.12);
+    g.gain.setValueAtTime(.0001,actx.currentTime);g.gain.exponentialRampToValueAtTime(.25,actx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.35);
+    o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.36)}catch(e){}}
+  try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
+}
+
+/* ---------- session state ---------- */
+let landmarker=null,stream=null,running=false,lastVT=-1,lastT=0,distStart=null,status='Fokus';
+let S={dur:0,foc:0,dis:0,ev:0};let calib=null;
+
+async function loadModel(){
+  idleT.textContent='Memuat model deteksi wajah dan mata…';
+  const {FilesetResolver,FaceLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const fs=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1});
+  try{return await FaceLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){return await FaceLandmarker.createFromOptions(fs,opt('CPU'))}
+}
+
+async function start(){
+  startB.disabled=true;
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
+    idleT.textContent='Meminta izin kamera…';
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+    vid.srcObject=stream;await vid.play();
+    if(!landmarker)landmarker=await loadModel();
+  }catch(e){
+    console.warn(e);stopCam();startB.disabled=false;
+    idleT.innerHTML=e&&e.name==='NotAllowedError'?'<span class="err">Izin kamera ditolak. Izinkan kamera di pengaturan browser, lalu coba lagi.</span>'
+      :e&&e.message==='nocam'?'<span class="err">Browser ini tidak bisa membuka kamera. Coba buka di Chrome atau Safari terbaru.</span>'
+      :'<span class="err">Kamera atau model deteksi gagal dimuat. Periksa koneksi internet, lalu coba lagi.</span>';
+    return;
+  }
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
+  S={dur:0,foc:0,dis:0,ev:0};distStart=null;status='Fokus';lastNotif=-1e9;lastT=performance.now();
+  running=true;cam.classList.add('running');stopB.disabled=false;calB.disabled=false;startB.textContent='Sedang berjalan';
+  requestAnimationFrame(loop);
+}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
+function finish(){
+  if(!running)return;running=false;stopCam();cam.classList.remove('running','dis');stage.classList.remove('dis');
+  startB.disabled=false;startB.innerHTML='Mulai Sesi <span aria-hidden="true">→</span>';stopB.disabled=true;calB.disabled=true;
+  ctx.clearRect(0,0,ov.width,ov.height);setBig('SELESAI','idle2','Sesi berakhir. Lihat ringkasannya.');
+  idleT.innerHTML='Sesi selesai. Tekan <b>Mulai Sesi</b> untuk memulai lagi.';
+  const pct=S.dur>0?Math.round(S.foc/S.dur*100):0;
+  $('#sumG').innerHTML=`<div class="big"><span>Persentase fokus</span><b>${pct}%</b></div><div><span>Durasi</span><b>${fmt(S.dur)}</b></div><div><span>Kejadian distraksi</span><b>${S.ev}</b></div><div><span>Waktu fokus</span><b>${fmt(S.foc)}</b></div><div><span>Waktu distraksi</span><b>${fmt(S.dis)}</b></div>`;
+  $('#sumD').showModal();
+}
+startB.addEventListener('click',start);stopB.addEventListener('click',finish);
+$('#sumClose').addEventListener('click',()=>$('#sumD').close());
+calB.addEventListener('click',()=>{calib={t0:performance.now(),hs:[],vs:[]};calB.disabled=true;$('#stSub').textContent='Kalibrasi: tatap tengah layar…'});
+addEventListener('pagehide',stopCam);
+
+function setBig(t,cls,sub){const b=$('#stBig');b.textContent=t;b.className='st-big '+cls;$('#stSub').textContent=sub}
+
+/* ---------- main loop ---------- */
+function loop(now){
+  if(!running)return;requestAnimationFrame(loop);
+  const dt=Math.min(.25,(now-lastT)/1000);lastT=now;
+  if(vid.readyState<2||vid.currentTime===lastVT)return;lastVT=vid.currentTime;
+  let res=null;try{res=landmarker.detectForVideo(vid,now)}catch(e){return}
+  const a=analyse(res);
+  // calibration: average the iris position while the user looks at the centre
+  if(calib&&a.eyes.length){a.eyes.forEach(e=>{calib.hs.push(e.r.h);calib.vs.push(e.r.v)});
+    if(now-calib.t0>2000&&calib.hs.length>10){const m=x=>x.reduce((p,q)=>p+q,0)/x.length;base={h:m(calib.hs),v:m(calib.vs)};calib=null;calB.disabled=false;hist.R=[];hist.L=[]}}
+  const labels=a.eyes.map(e=>e.label);
+  const focused=focusStatus(labels)==='Fokus';
+  let waktu=0;
+  if(focused){distStart=null;status='Fokus'}
+  else{if(distStart===null)distStart=now;waktu=(now-distStart)/1000;
+    const was=status;status=waktu>=BATAS?'Distraksi':'Fokus';if(status==='Distraksi'&&was!=='Distraksi')S.ev++}
+  S.dur+=dt;if(status==='Fokus')S.foc+=dt;else{S.dis+=dt;notify(now)}
+  draw(a);ui(a,waktu);
+}
+
+function draw(a){
+  const w=ov.clientWidth,h=ov.clientHeight,dpr=Math.min(devicePixelRatio,2);
+  if(ov.width!==Math.round(w*dpr)){ov.width=Math.round(w*dpr);ov.height=Math.round(h*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  // map normalized video coords to the object-fit:cover canvas
+  const vw=vid.videoWidth||16,vh=vid.videoHeight||9,s=Math.max(w/vw,h/vh),ox=(w-vw*s)/2,oy=(h-vh*s)/2;
+  const X=x=>ox+x*vw*s,Y=y=>oy+y*vh*s;
+  const bad=status==='Distraksi';
+  if(a.face){const[x0,y0,x1,y1]=a.face;ctx.strokeStyle=bad?'#ff5a3c':'#ffb43a';ctx.lineWidth=2;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;
+    const bx=X(x0),by=Y(y0),bw=X(x1)-bx,bh=Y(y1)-by,c=Math.min(bw,bh)*.18;ctx.beginPath();
+    [[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]].forEach(([x,y,sx,sy])=>{ctx.moveTo(x+sx*c,y);ctx.lineTo(x,y);ctx.lineTo(x,y+sy*c)});ctx.stroke()}
+  ctx.shadowBlur=8;
+  for(const e of a.eyes){const[x0,y0,x1,y1]=e.r.box,on=e.label===FOCUS_LABEL;ctx.strokeStyle=on?'#46d483':'#ff5a3c';ctx.shadowColor=ctx.strokeStyle;ctx.lineWidth=1.6;
+    ctx.strokeRect(X(x0),Y(y0),X(x1)-X(x0),Y(y1)-Y(y0));
+    // canvas is mirrored with CSS; flip the text back so it reads normally
+    ctx.save();ctx.translate(X(x0)+ (X(x1)-X(x0)),Y(y0)-6);ctx.scale(-1,1);ctx.font='600 12px Inter,sans-serif';ctx.fillStyle=ctx.strokeStyle;ctx.fillText(e.label,0,0);ctx.restore()}
+  ctx.shadowBlur=0;
+}
+
+const tbar=$('#tbar'),pillT=$('#pillT');
+function ui(a,waktu){
+  const bad=status==='Distraksi';
+  stage.classList.toggle('dis',bad);cam.classList.toggle('dis',bad);
+  pillT.textContent=`${status} | Timer: ${waktu.toFixed(1)}s/${BATAS.toFixed(1)}s`;
+  const k=Math.min(1,waktu/BATAS);tbar.style.width=(k*100)+'%';
+  ring.style.strokeDashoffset=C*(1-k);ring.style.stroke=bad?'var(--bad)':k>0?'var(--gold)':'var(--ok)';$('#tval').textContent=waktu.toFixed(1)+'s';
+  if(!calib)setBig(bad?'DISTRAKSI':'FOKUS',bad?'bad':'',bad?'Mata terlalu lama keluar dari layar.':!a.face?'Wajah belum terdeteksi…':waktu>0?'Mata keluar dari layar, timer berjalan…':'Mata tertuju ke layar.');
+  $('#faceL').textContent=a.face?'Terdeteksi':'Tidak ada';$('#faceL').className=a.face?'on':'off';
+  $('#eyeN').textContent=a.eyes.length;
+  const lab=k2=>{const e=a.eyes.find(x=>x.k===k2);return e?e.label:'—'};
+  // R = subject's right eye
+  [['#eyeR','R'],['#eyeLft','L']].forEach(([id,k2])=>{const t=lab(k2),el=$(id);el.textContent=t;el.className=t===FOCUS_LABEL?'on':t==='—'?'':'off'});
+  $('#sDur').textContent=fmt(S.dur);$('#sFoc').textContent=fmt(S.foc);$('#sDis').textContent=fmt(S.dis);$('#sEv').textContent=S.ev;
+  const pct=S.dur>0?S.foc/S.dur*100:0;$('#sPct').textContent=Math.round(pct)+'%';$('#sBar').style.width=pct+'%';
+}
+
+/* ---------- small touches: reveal, liquid glass sheen, press wobble ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});
+document.querySelectorAll('.rv').forEach((el,i)=>{el.style.transitionDelay=(reduce?0:300+i*90)+'ms';io.observe(el)});
+let gT=null;document.addEventListener('pointermove',e=>{const g=e.target.closest&&e.target.closest('.lg');if(!g||gT)return;gT=requestAnimationFrame(()=>{gT=null;const r=g.getBoundingClientRect();g.style.setProperty('--mx',(e.clientX-r.left)+'px');g.style.setProperty('--my',(e.clientY-r.top)+'px')})},{passive:true});
+document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.closest('.btn.lg,.eye,.stat');if(!g||reduce)return;g.classList.remove('press');void g.offsetWidth;g.classList.add('press')});
+}
+</script>
+</body>
+</html>
