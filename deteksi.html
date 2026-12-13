@@ -213,7 +213,6 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
    <div class="fld"><label for="cool">Jeda antar pengingat <b id="coolV">5.0 s</b></label><input id="cool" type="range" min="1" max="60" step="0.5" value="5"></div>
    <div class="fld"><label class="tog"><input id="snd" type="checkbox" checked><i></i>Bunyi pengingat</label></div>
   </div>
-  <p class="note" style="margin:14px 0 0">Batas distraksi 1 detik dan jeda pengingat 5 detik mengikuti arahan tim. Status ditentukan oleh model <code>dataset_arahmata(2)</code> dengan logika yang sama seperti <code>focus.py</code>.</p>
  </section>
 </main>
 
@@ -433,9 +432,13 @@ function faceBox(lm){let x0=1,y0=1,x1=0,y1=0;for(const p of lm){x0=Math.min(x0,p
 
 // smooth each eye's label over the last frames so it doesn't flicker
 
+// how far the head may turn before the eyes count as not detected (0.5 = straight ahead)
+const TOLEH=.15;
+function menghadapLayar(lm){const n=lm[1],l=lm[234],r=lm[454];const k=(n.x-l.x)/Math.max(1e-6,r.x-l.x);return Math.abs(k-.5)<=TOLEH}
 function analyse(res){
   const lm=res&&res.faceLandmarks&&res.faceLandmarks[0];
   if(!lm||lm.length<478)return {face:null,eyes:[]};
+  if(!menghadapLayar(lm))return {face:faceBox(lm),eyes:[],lm};   // looking to the side: no eyes -> Distraksi
   const eyes=[];
   const vw=vid.videoWidth,vh=vid.videoHeight;
   for(const k of ['R','L']){const r=readEye(lm,EYES[k]);
@@ -466,11 +469,15 @@ try{const s=JSON.parse(localStorage.getItem('pocus_set2')||'null');if(s){thr.val
 let actx=null,lastNotif=-1e9;
 function notify(now){
   if(now-lastNotif<COOLDOWN*1000)return;lastNotif=now;
-  if(snd.checked){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();
-    o.type='sine';o.frequency.setValueAtTime(880,actx.currentTime);o.frequency.setValueAtTime(660,actx.currentTime+.12);
-    g.gain.setValueAtTime(.0001,actx.currentTime);g.gain.exponentialRampToValueAtTime(.25,actx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.35);
-    o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.36)}catch(e){}}
-  try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
+  if(snd.checked){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume();
+    const t0=actx.currentTime,lim=actx.createDynamicsCompressor();lim.threshold.value=-3;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.05;
+    const master=actx.createGain();master.gain.value=1;lim.connect(master).connect(actx.destination);
+    for(let i=0;i<3;i++){const st=t0+i*.26;                       // three short alarm bursts
+      for(const [type,f1,f2] of [['square',1250,950],['sawtooth',1880,1420]]){const o=actx.createOscillator(),g=actx.createGain();
+        o.type=type;o.frequency.setValueAtTime(f1,st);o.frequency.setValueAtTime(f2,st+.1);
+        g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.9,st+.008);g.gain.setValueAtTime(.9,st+.18);g.gain.exponentialRampToValueAtTime(.0001,st+.22);
+        o.connect(g).connect(lim);o.start(st);o.stop(st+.23)}}}catch(e){}}
+  try{navigator.vibrate&&navigator.vibrate([200,80,200,80,200])}catch(e){}
 }
 
 /* ---------- session state ---------- */
