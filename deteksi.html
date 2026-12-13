@@ -168,12 +168,6 @@ h3.t{font-size:15px;letter-spacing:.06em;margin-bottom:14px;color:#e9e9ec}
 @media(max-width:420px){.status{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
 </style>
   <div class="side">
-   <section class="card lg blur rv" aria-label="Status">
-    <span class="sh"></span>
-    <div class="status">
-     <div><div class="st-lab">Status</div><div class="st-big idle2" id="stBig" role="status" aria-live="polite">SIAP</div><div class="st-sub" id="stSub">Belum ada sesi berjalan.</div></div>
-    </div>
-   </section>
    <section class="card lg blur rv" aria-label="Statistik sesi">
     <span class="sh"></span>
     <h3 class="t">SESI INI</h3>
@@ -525,10 +519,10 @@ function finish(){
 }
 startB.addEventListener('click',start);stopB.addEventListener('click',finish);
 $('#sumClose').addEventListener('click',()=>$('#sumD').close());
-calB.addEventListener('click',()=>{calib={t0:performance.now(),hs:[],vs:[]};calB.disabled=true;$('#stSub').textContent='Kalibrasi: tatap tengah layar…'});
+calB.addEventListener('click',()=>{calib={t0:performance.now(),hs:[],vs:[]};calB.disabled=true;const ss=$('#stSub');if(ss)ss.textContent='Kalibrasi: tatap tengah layar…'});
 addEventListener('pagehide',stopCam);
 
-function setBig(t,cls,sub){const b=$('#stBig');b.textContent=t;b.className='st-big '+cls;$('#stSub').textContent=sub}
+function setBig(t,cls,sub){const b=$('#stBig');if(!b)return;b.textContent=t;b.className='st-big '+cls;$('#stSub').textContent=sub}
 
 /* ---------- main loop ---------- */
 let busy=false;
