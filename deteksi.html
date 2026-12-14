@@ -81,7 +81,6 @@ header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px max(3vw,10px)
  <div class="halo" id="sphere" aria-hidden="true"></div>
  <h1 class="glow rv">DETEKSI FOKUS</h1>
  <p class="rv">Kamera membaca wajah dan arah mata Anda. Kalau mata terlalu lama keluar dari layar, Pocus memberi pengingat.</p>
- <div class="chips rv"><span class="chip lg"><span class="sh"></span><i></i>Diproses di perangkat Anda</span><span class="chip lg"><span class="sh"></span><i></i>Tidak ada video yang diunggah</span></div>
 </section>
 
 <style>
@@ -173,11 +172,9 @@ h3.t{font-size:15px;letter-spacing:.06em;margin-bottom:14px;color:#e9e9ec}
     <span class="sh"></span>
     <h3 class="t">SESI INI</h3>
     <div class="stats">
-     <div class="stat lg"><span class="sh"></span><span>Durasi</span><b id="sDur">00:00</b></div>
-     <div class="stat lg"><span class="sh"></span><span>Kejadian distraksi</span><b id="sEv">0</b></div>
+     <div class="stat lg wide"><span class="sh"></span><span>Durasi</span><b id="sDur">00:00</b></div>
      <div class="stat lg"><span class="sh"></span><span>Waktu fokus</span><b id="sFoc">00:00</b></div>
      <div class="stat lg"><span class="sh"></span><span>Waktu distraksi</span><b id="sDis">00:00</b></div>
-     <div class="stat lg wide"><span class="sh"></span><span>Persentase fokus</span><b id="sPct">—</b><div class="fbar"><i id="sBar"></i></div></div>
     </div>
    </section>
   </div>
@@ -515,8 +512,7 @@ function finish(){
   startB.disabled=false;startB.innerHTML='Mulai Sesi <span aria-hidden="true">→</span>';stopB.disabled=true;calB.disabled=true;
   ctx.clearRect(0,0,ov.width,ov.height);setBig('SELESAI','idle2','Sesi berakhir. Lihat ringkasannya.');
   idleT.innerHTML='Sesi selesai. Tekan <b>Mulai Sesi</b> untuk memulai lagi.';
-  const pct=S.dur>0?Math.round(S.foc/S.dur*100):0;
-  $('#sumG').innerHTML=`<div class="big"><span>Persentase fokus</span><b>${pct}%</b></div><div><span>Durasi</span><b>${fmt(S.dur)}</b></div><div><span>Kejadian distraksi</span><b>${S.ev}</b></div><div><span>Waktu fokus</span><b>${fmt(S.foc)}</b></div><div><span>Waktu distraksi</span><b>${fmt(S.dis)}</b></div>`;
+  $('#sumG').innerHTML=`<div class="big"><span>Durasi</span><b>${fmt(S.dur)}</b></div><div><span>Waktu fokus</span><b>${fmt(S.foc)}</b></div><div><span>Waktu distraksi</span><b>${fmt(S.dis)}</b></div>`;
   $('#sumD').showModal();
 }
 startB.addEventListener('click',start);stopB.addEventListener('click',finish);
@@ -579,8 +575,8 @@ function ui(a,waktu){
   pillT.textContent=`${status} | Timer: ${waktu.toFixed(1)}s/${BATAS.toFixed(1)}s`;
   const k=Math.min(1,waktu/BATAS);tbar.style.width=(k*100)+'%';
   if(!calib)setBig(bad?'DISTRAKSI':'FOKUS',bad?'bad':'',bad?'Mata terlalu lama keluar dari layar.':!a.face?'Wajah belum terdeteksi…':waktu>0?'Mata keluar dari layar, timer berjalan…':'Mata tertuju ke layar.');
-  $('#sDur').textContent=fmt(S.dur);$('#sFoc').textContent=fmt(S.foc);$('#sDis').textContent=fmt(S.dis);$('#sEv').textContent=S.ev;
-  const pct=S.dur>0?S.foc/S.dur*100:0;$('#sPct').textContent=Math.round(pct)+'%';$('#sBar').style.width=pct+'%';pipUpdate(bad,waktu,pct);
+  $('#sDur').textContent=fmt(S.dur);$('#sFoc').textContent=fmt(S.foc);$('#sDis').textContent=fmt(S.dis);
+  pipUpdate(bad,waktu);
 }
 
 /* ---------- keep detecting while this tab is in the background ----------
@@ -604,16 +600,15 @@ async function openPip(){
     const w=await documentPictureInPicture.requestWindow({width:300,height:170});pipWin=w;
     const d=w.document;d.title='Pocus';
     d.head.insertAdjacentHTML('beforeend','<style>*{box-sizing:border-box;margin:0}body{background:#0a0806;color:#fff3dc;font:600 14px system-ui,Segoe UI,sans-serif;display:grid;place-items:center;height:100vh;text-align:center;transition:background .15s}body.dis{background:#3a0d06}#s{font-size:34px;font-weight:800;letter-spacing:.04em;color:#ffb43a}body.dis #s{color:#ff5a3c}#t{opacity:.8;margin-top:4px;font-variant-numeric:tabular-nums}#b{height:4px;background:#ffffff22;border-radius:4px;margin:10px 24px 0;overflow:hidden}#b i{display:block;height:100%;width:0;background:#ffb43a}body.dis #b i{background:#ff5a3c}#p{opacity:.7;margin-top:10px;font-size:12px}</style>');
-    d.body.innerHTML='<div><div id="s">FOKUS</div><div id="t">Timer: 0.0s</div><div id="b"><i></i></div><div id="p">Fokus sesi ini: 0%</div></div>';
-    pipEl={body:d.body,s:d.getElementById('s'),t:d.getElementById('t'),bar:d.querySelector('#b i'),p:d.getElementById('p')};
+    d.body.innerHTML='<div><div id="s">FOKUS</div><div id="t">Timer: 0.0s</div><div id="b"><i></i></div></div>';
+    pipEl={body:d.body,s:d.getElementById('s'),t:d.getElementById('t'),bar:d.querySelector('#b i')};
     w.addEventListener('pagehide',()=>{pipWin=null;pipEl=null});
   }catch(e){console.warn(e);pipWin=null;pipEl=null}
 }
-function pipUpdate(bad,waktu,pct){
+function pipUpdate(bad,waktu){
   if(!pipEl)return;
   pipEl.body.classList.toggle('dis',bad);pipEl.s.textContent=bad?'DISTRAKSI':'FOKUS';
   pipEl.t.textContent=`Timer: ${waktu.toFixed(1)}s / ${BATAS.toFixed(1)}s`;pipEl.bar.style.width=(Math.min(1,waktu/BATAS)*100)+'%';
-  pipEl.p.textContent=`Fokus sesi ini: ${Math.round(pct)}%`;
 }
 pipB.addEventListener('click',openPip);
 
