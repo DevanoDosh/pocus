@@ -138,6 +138,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px max(3vw,10px)
    <div class="ctrl">
     <button class="btn w" id="startB" type="button">Mulai Sesi <span aria-hidden="true">→</span></button>
     <button class="btn lg" id="calB" type="button" disabled hidden><span class="sh"></span>Kalibrasi</button>
+    <button class="btn lg" id="pipB" type="button" disabled hidden title="Jendela kecil yang tetap di atas aplikasi lain"><span class="sh"></span>Jendela mini</button>
     <span class="sp"></span>
     <button class="btn lg" id="stopB" type="button" disabled><span class="sh"></span>Selesai</button>
    </div>
@@ -505,11 +506,12 @@ async function start(){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
   S={dur:0,foc:0,dis:0,ev:0};distStart=null;status='Fokus';lastNotif=-1e9;lastT=performance.now();
   running=true;cam.classList.add('running');stopB.disabled=false;calB.disabled=false;startB.textContent='Sedang berjalan';
-  requestAnimationFrame(loop);
+  requestAnimationFrame(loop);startTicker();
+  pipB.disabled=false;
 }
-function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
+function stopCam(){stopTicker();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vid.srcObject=null}
 function finish(){
-  if(!running)return;running=false;busy=false;stopCam();cam.classList.remove('running','dis');stage.classList.remove('dis');
+  if(!running)return;running=false;busy=false;stopCam();closePip();pipB.disabled=true;cam.classList.remove('running','dis');stage.classList.remove('dis');
   startB.disabled=false;startB.innerHTML='Mulai Sesi <span aria-hidden="true">→</span>';stopB.disabled=true;calB.disabled=true;
   ctx.clearRect(0,0,ov.width,ov.height);setBig('SELESAI','idle2','Sesi berakhir. Lihat ringkasannya.');
   idleT.innerHTML='Sesi selesai. Tekan <b>Mulai Sesi</b> untuk memulai lagi.';
@@ -525,10 +527,11 @@ addEventListener('pagehide',stopCam);
 function setBig(t,cls,sub){const b=$('#stBig');if(!b)return;b.textContent=t;b.className='st-big '+cls;$('#stSub').textContent=sub}
 
 /* ---------- main loop ---------- */
-let busy=false;
-function loop(now){
-  if(!running)return;requestAnimationFrame(loop);
-  if(busy)return;                                   // still predicting the previous frame (like the Python loop)
+let busy=false,lastTS=0;
+function loop(now){if(!running)return;requestAnimationFrame(loop);step(now)}
+function step(now){
+  if(!running||busy)return;
+  now=Math.max(now,lastTS+1);lastTS=now;                                   // still predicting the previous frame (like the Python loop)
   if(vid.readyState<2||vid.currentTime===lastVT)return;lastVT=vid.currentTime;
   let res=null;try{res=landmarker.detectForVideo(vid,now)}catch(e){return}
   const a=analyse(res);
@@ -577,8 +580,42 @@ function ui(a,waktu){
   const k=Math.min(1,waktu/BATAS);tbar.style.width=(k*100)+'%';
   if(!calib)setBig(bad?'DISTRAKSI':'FOKUS',bad?'bad':'',bad?'Mata terlalu lama keluar dari layar.':!a.face?'Wajah belum terdeteksi…':waktu>0?'Mata keluar dari layar, timer berjalan…':'Mata tertuju ke layar.');
   $('#sDur').textContent=fmt(S.dur);$('#sFoc').textContent=fmt(S.foc);$('#sDis').textContent=fmt(S.dis);$('#sEv').textContent=S.ev;
-  const pct=S.dur>0?S.foc/S.dur*100:0;$('#sPct').textContent=Math.round(pct)+'%';$('#sBar').style.width=pct+'%';
+  const pct=S.dur>0?S.foc/S.dur*100:0;$('#sPct').textContent=Math.round(pct)+'%';$('#sBar').style.width=pct+'%';pipUpdate(bad,waktu,pct);
 }
+
+/* ---------- keep detecting while this tab is in the background ----------
+   requestAnimationFrame stops in a hidden tab, so a Web Worker ticker (not throttled like page timers)
+   also drives the same step(); step() skips frames it has already seen, so double calls are harmless. */
+let tickW=null,tickURL=null;
+function startTicker(){
+  if(tickW)return;
+  try{tickURL=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'],{type:'text/javascript'}));
+    tickW=new Worker(tickURL);tickW.onmessage=()=>{if(document.hidden||pipWin)step(performance.now())}}catch(e){tickW=null}
+}
+function stopTicker(){if(tickW){tickW.terminate();tickW=null}if(tickURL){URL.revokeObjectURL(tickURL);tickURL=null}}
+
+/* ---------- mini window (Document Picture-in-Picture, Chrome/Edge desktop) ---------- */
+const pipB=$('#pipB');let pipWin=null,pipEl=null;
+if('documentPictureInPicture' in window)pipB.hidden=false;
+function closePip(){if(pipWin){try{pipWin.close()}catch(e){}}pipWin=null;pipEl=null}
+async function openPip(){
+  if(pipWin){closePip();return}
+  try{
+    const w=await documentPictureInPicture.requestWindow({width:300,height:170});pipWin=w;
+    const d=w.document;d.title='Pocus';
+    d.head.insertAdjacentHTML('beforeend','<style>*{box-sizing:border-box;margin:0}body{background:#0a0806;color:#fff3dc;font:600 14px system-ui,Segoe UI,sans-serif;display:grid;place-items:center;height:100vh;text-align:center;transition:background .15s}body.dis{background:#3a0d06}#s{font-size:34px;font-weight:800;letter-spacing:.04em;color:#ffb43a}body.dis #s{color:#ff5a3c}#t{opacity:.8;margin-top:4px;font-variant-numeric:tabular-nums}#b{height:4px;background:#ffffff22;border-radius:4px;margin:10px 24px 0;overflow:hidden}#b i{display:block;height:100%;width:0;background:#ffb43a}body.dis #b i{background:#ff5a3c}#p{opacity:.7;margin-top:10px;font-size:12px}</style>');
+    d.body.innerHTML='<div><div id="s">FOKUS</div><div id="t">Timer: 0.0s</div><div id="b"><i></i></div><div id="p">Fokus sesi ini: 0%</div></div>';
+    pipEl={body:d.body,s:d.getElementById('s'),t:d.getElementById('t'),bar:d.querySelector('#b i'),p:d.getElementById('p')};
+    w.addEventListener('pagehide',()=>{pipWin=null;pipEl=null});
+  }catch(e){console.warn(e);pipWin=null;pipEl=null}
+}
+function pipUpdate(bad,waktu,pct){
+  if(!pipEl)return;
+  pipEl.body.classList.toggle('dis',bad);pipEl.s.textContent=bad?'DISTRAKSI':'FOKUS';
+  pipEl.t.textContent=`Timer: ${waktu.toFixed(1)}s / ${BATAS.toFixed(1)}s`;pipEl.bar.style.width=(Math.min(1,waktu/BATAS)*100)+'%';
+  pipEl.p.textContent=`Fokus sesi ini: ${Math.round(pct)}%`;
+}
+pipB.addEventListener('click',openPip);
 
 /* ---------- small touches: reveal, liquid glass sheen, press wobble ---------- */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});
